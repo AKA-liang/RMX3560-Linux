@@ -1,0 +1,114 @@
+{
+  "source": "F.40 vendor DTB plus DTBO 1, static evidence only",
+  "board": {
+    "product_model": "RMX3560",
+    "device_codename": "RE5489",
+    "board_project": "21641",
+    "soc": "MT6895Z_A/TCZA",
+    "platform": "mt6895",
+    "family": "lisa",
+    "dtb_index": 0,
+    "dtbo_index": 1
+  },
+  "merged_sha256": "e2fc2f02bcf5bd8a8ed4ad960b9f952af926e27bfe9d0a483c0a6a5a742d0f04",
+  "node_count": 1771,
+  "thermal_zones": 40,
+  "i2c_matches": 5,
+  "hardware": {
+    "ufs": {
+      "path": "/soc/ufshci@112b0000",
+      "compatible": [
+        "mediatek,mt8183-ufshci"
+      ]
+    },
+    "usb": {
+      "path": "/soc/usb0@11201000",
+      "compatible": [
+        "mediatek,mtu3",
+        "mediatek,mt6895-mtu3"
+      ]
+    },
+    "thermal": {
+      "path": "/lvts@10315000",
+      "compatible": [
+        "mediatek,mt6895-lvts"
+      ]
+    },
+    "wifi": {
+      "path": "/wifi@18000000",
+      "compatible": [
+        "mediatek,wifi"
+      ]
+    },
+    "mp2650-charger": {
+      "path": "/soc/i2c@11f40000/mp2650-charger@5c",
+      "compatible": [
+        "oplus,mp2650-charger"
+      ]
+    },
+    "charge_pump-divider": {
+      "path": "/soc/i2c@11f40000/charge_pump-divider@68",
+      "compatible": [
+        "oplus,charge_pump-divider"
+      ]
+    },
+    "op10-fastcg": {
+      "path": "/soc/i2c@11d00000/sy6610_fastcg@06",
+      "compatible": [
+        "oplus,sy6610-fastcg"
+      ]
+    },
+    "bq27541-battery": {
+      "path": "/soc/i2c@11d00000/bq27541-battery@55",
+      "compatible": [
+        "oplus,bq27541-battery"
+      ]
+    },
+    "mt6375": {
+      "path": "/soc/i2c@11280000/mt6375@34",
+      "compatible": [
+        "mediatek,mt6375"
+      ]
+    }
+  },
+  "module_roots": [
+    "mtu3.ko",
+    "phy-mtk-ufs.ko",
+    "ufs-mediatek-mod.ko",
+    "mt6375-charger.ko",
+    "oplus_chg.ko"
+  ],
+  "module_closure_count": 28,
+  "referenced_in_stock_order": [
+    "device_info.ko",
+    "mrdump.ko",
+    "mtk_disp_notify.ko",
+    "aee_aed.ko",
+    "pinctrl-mtk-v2.ko",
+    "oplusboot.ko",
+    "buildvariant.ko",
+    "oplus_project.ko",
+    "mtk_boot_common.ko",
+    "mtu3.ko",
+    "mt6368-regulator.ko",
+    "phy-mtk-ufs.ko",
+    "ufs-mediatek-mod.ko",
+    "ufs-mediatek-dbg.ko",
+    "blocktag.ko",
+    "adapter_class.ko",
+    "charger_class.ko",
+    "mtk_charger_algorithm_class.ko",
+    "mt6375-charger.ko",
+    "pd_dbg_info.ko",
+    "tcpc_class.ko",
+    "tcpc_mt6375.ko",
+    "oplus_bsp_fw_update.ko",
+    "oplus_chg.ko",
+    "kernel_fb.ko",
+    "olc.ko"
+  ],
+  "outside_stock_order": [
+    "rpmb.ko",
+    "test-kit.ko"
+  ]
+}

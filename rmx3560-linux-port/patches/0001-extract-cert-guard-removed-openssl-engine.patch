@@ -1,0 +1,23 @@
+Build-environment compatibility for host tool scripts/extract-cert.
+
+MSYS2 OpenSSL 4.1 no longer exports the deprecated ENGINE_* symbols used by
+Linux 5.10's PKCS#11 code path.  Until the kernel tree is built on a Linux
+build host with an older OpenSSL, compile extract-cert with:
+
+    HOSTCFLAGS="-DRMX3560_NO_OPENSSL_ENGINE"
+
+This only affects the optional PKCS#11-engine branch of the host certificate
+extractor.  The RMX3560 kernel config has CONFIG_SYSTEM_TRUSTED_KEYS="" and
+CONFIG_MODULE_SIG is not set, so it uses the non-PKCS#11 path.
+
+--- a/scripts/extract-cert.c
++++ b/scripts/extract-cert.c
+@@ -121,7 +121,7 @@ int main(int argc, char **argv)
+ 		fclose(f);
+ 		exit(0);
+ 	} else if (!strncmp(cert_src, "pkcs11:", 7)) {
+-#ifdef OPENSSL_IS_BORINGSSL
++#if defined(OPENSSL_IS_BORINGSSL) || defined(RMX3560_NO_OPENSSL_ENGINE)
+ 		ERR(1, "BoringSSL does not support extracting from PKCS#11");
+ 		exit(1);
+ #else

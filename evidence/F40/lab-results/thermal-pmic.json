@@ -1,0 +1,31 @@
+{
+  "platform": "QEMU virt",
+  "kernel_sha256": "1954e8b891c0346b51c4ff2e57e566e9ed05a909b4730ba894ec41894368b5a0",
+  "curve_source_sha256": "e0e016e7f82cd807ecd5ef2192a6f7e154aa0660079037c3daad9b3896b6c66a",
+  "console_sha256": "5dbf7e3f3c38d1b44cf7c57efe88137bfb15f06a567e067213fd32143b0c395e",
+  "synthetic_samples": {
+    "ap_ntc": 49152,
+    "ltepa_ntc": 114688,
+    "nrpa_ntc": 180224,
+    "ntc_invalid": 16384
+  },
+  "observed_millidegrees": {
+    "ntc_invalid": "unavailable",
+    "nrpa_ntc": "-2060",
+    "pmic6363_bk3_bk7": "20169",
+    "pmic6363_vs2": "34662",
+    "flashlight_ntc": "25000",
+    "chargeric_temp_ntc": "29700",
+    "ltepa_ntc": "52479",
+    "ap_ntc": "25000",
+    "pmic6368_buck1": "23316",
+    "pmic6368_vpa": "30831",
+    "pmic6368_vcn33_1": "26000",
+    "pmic6368_vrf18_aif": "23316",
+    "pmic6363_vio18": "25000",
+    "pmic6363_vs1_vs3": "27147"
+  },
+  "clean_shutdown": true,
+  "virtual_pmic": true,
+  "injected_vin5_timeout": false
+}

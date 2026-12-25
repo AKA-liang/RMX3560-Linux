@@ -1,0 +1,112 @@
+#!/bin/sh
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export LC_ALL=C DEBIAN_FRONTEND=noninteractive TERM=linux
+stop() {
+    echo "INSTALL_FAIL $*"
+    test ! -e /target/debootstrap/debootstrap.log || tail -35 /target/debootstrap/debootstrap.log
+    sync
+    busybox poweroff -f
+    while :; do sleep 1; done
+}
+mount -t proc proc /proc || stop proc
+mount -t sysfs sysfs /sys || stop sysfs
+mount -t devtmpfs devtmpfs /dev || stop dev
+mkdir -p /dev/pts /dev/shm
+mount -t devpts devpts /dev/pts || stop devpts
+ln -sf /proc/self/fd /dev/fd
+ln -sf /proc/self/fd/0 /dev/stdin
+ln -sf /proc/self/fd/1 /dev/stdout
+ln -sf /proc/self/fd/2 /dev/stderr
+[ "$(tr -d '\000' </proc/device-tree/model)" = linux,dummy-virt ] || stop model
+[ "$(uname -m)" = aarch64 ] || stop arch
+echo "LAB_INSTALL_PID=$$ $(uname -r)"
+sleep 1
+disk=
+repo=
+for d in /sys/block/vd*; do
+    case "$(cat "$d/serial")-$(cat "$d/ro")" in
+        labroot-0) disk=/dev/"$(basename "$d")" ;;
+        labmirror-1) repo=/dev/"$(basename "$d")" ;;
+    esac
+done
+[ -b "$disk" ] && [ -b "$repo" ] || stop "expected two lab virtio disks"
+mkdir -p /target /mirror /tmp /run
+mount -t ext4 "$disk" /target || stop "target filesystem"
+echo LAB_MIRROR
+tar -xf "$repo" -C /mirror || stop "read mirror"
+cd /
+for p in /mirror/pool/main/b/base-installer/*.udeb /mirror/pool/main/d/debootstrap/*.udeb; do
+    ar p "$p" data.tar.xz | xzcat | tar -xf - || stop "$p"
+done
+/usr/sbin/debootstrap --arch=arm64 --variant=minbase --force-check-sig \
+    --include="$(cat /lab-packages)" trixie /target file:///mirror || stop debootstrap
+echo LAB_SETUP
+cat >/target/etc/apt/sources.list <<'EOF'
+deb https://deb.debian.org/debian trixie main
+deb https://deb.debian.org/debian-security trixie-security main
+EOF
+echo 'rmx-virt' >/target/etc/hostname
+printf '127.0.0.1 localhost\n127.0.1.1 rmx-virt\n::1 localhost ip6-localhost\n' >/target/etc/hosts
+echo '/dev/vda / ext4 defaults 0 1' >/target/etc/fstab
+chroot /target /usr/sbin/useradd -m -s /bin/bash lab || stop user
+mkdir -p /target/home/lab/.ssh
+cat /lab-key >/target/home/lab/.ssh/authorized_keys
+chroot /target /bin/chown -R lab:lab /home/lab/.ssh
+chmod 700 /target/home/lab/.ssh
+chmod 600 /target/home/lab/.ssh/authorized_keys
+cat >/target/etc/ssh/sshd_config.d/00-lab.conf <<'EOF'
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AllowUsers lab
+DisableForwarding yes
+EOF
+cat >/target/etc/systemd/network/10-lab.network <<'EOF'
+[Match]
+Driver=virtio_net
+[Network]
+Address=10.0.2.15/24
+LinkLocalAddressing=no
+IPv6AcceptRA=no
+EOF
+cat >/target/etc/systemd/system/lab-stop.path <<'EOF'
+[Unit]
+Description=Stop local QEMU lab after testing
+[Path]
+PathExists=/home/lab/stop-qemu
+[Install]
+WantedBy=multi-user.target
+EOF
+cat >/target/etc/systemd/system/lab-stop.service <<'EOF'
+[Service]
+Type=oneshot
+User=lab
+ExecStart=/usr/bin/rm -f /home/lab/stop-qemu
+ExecStart=+/usr/bin/systemctl --no-block poweroff
+EOF
+echo '{"platform":"qemu-virt","target":"RMX3560","service":"nginx"}' >/target/var/www/html/health.json
+chroot /target /bin/systemctl enable ssh.service nginx.service systemd-networkd.service docker.service lab-stop.path || stop enable
+audit=$(chroot /target /usr/bin/dpkg --audit) || stop audit
+[ -z "$audit" ] || stop "$audit"
+echo "LAB_HOST_KEY $(cat /target/etc/ssh/ssh_host_ed25519_key.pub)"
+cat /target/etc/debian_version
+cd /
+for path in $(awk '$2 ~ /^\/target\// {print $2}' /proc/self/mounts | sort -r); do
+    echo "LAB_UNMOUNT $path"
+    umount "$path" || stop "unmount $path"
+done
+sync
+if ! umount /target; then
+    for proc in /proc/[0-9]*; do
+        if [ "$(readlink "$proc/root")" = /target ]; then
+            echo "LAB_STOP $(cat "$proc/comm")"
+            kill -TERM "${proc##*/}"
+        fi
+    done
+    sleep 2
+    sync
+    umount /target || stop unmount
+fi
+echo DEBIAN_INSTALLED
+busybox poweroff -f
+while :; do sleep 1; done

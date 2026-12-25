@@ -1,0 +1,6 @@
+# Apply after the mainline and server fragments and the 6.18 thermal patch.
+# This board uses the SPMI ADC provider with a channel and a pull-up selector.
+# CONFIG_MEDIATEK_MT6359_AUXADC is not set
+CONFIG_MEDIATEK_SPMI_PMIC_ADC=y
+CONFIG_MT635X_EFUSE=y
+CONFIG_MTK_RMX3560_THERMAL=y

@@ -1,0 +1,21 @@
+backlight: do not build vendor-only MTK LCD backlight object unconditionally
+
+The pinned MT6895 fork adds obj-y += mtk-lcd-backlight.o unconditionally.
+That object calls mtkfb_set_backlight_level(), implemented only by the
+vendor-derived drivers/gpu/drm/mediatek/mediatek_v2 debug code, and calls
+the backlight class API. The generic arm64 defconfig has the available
+DRM/backlight providers as modules, so the built-in object has unresolved
+symbols at final link.
+
+This is a generic headless QEMU baseline build; leave the optional display
+backlight object out until its dependencies are selected consistently.
+
+--- a/drivers/video/backlight/Makefile
++++ b/drivers/video/backlight/Makefile
+@@
+-obj-y += mtk-lcd-backlight.o
++# mtk-lcd-backlight.c references vendor-DRM-only mtkfb_set_backlight_level()
++# and devm_backlight_device_register(); no Kconfig gate existed here.
++# The generic arm64 defconfig has these providers as modules, so linking this
++# object built-in fails. Keep it out of the headless mainline build.
++# obj-y += mtk-lcd-backlight.o

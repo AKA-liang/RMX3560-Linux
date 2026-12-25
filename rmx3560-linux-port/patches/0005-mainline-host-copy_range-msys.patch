@@ -1,0 +1,20 @@
+usr/gen_init_cpio.c: avoid Linux-only copy_file_range on MSYS hosts
+
+The source already has a complete 64KiB read/write fallback for short or
+failed copy_file_range. On MSYS2, copy_file_range is undeclared and clang
+turns the implicit declaration into an error. Restrict the fast path to
+Linux; other build hosts use the existing fallback.
+
+--- a/usr/gen_init_cpio.c
++++ b/usr/gen_init_cpio.c
+@@ -457,6 +457,7 @@
+ 		if (size) {
++#ifdef __linux__
+ 			this_read = copy_file_range(file, NULL, outfd, NULL, size, 0);
+ 			if (this_read > 0) {
+ 				if (this_read > size)
+@@ -467,6 +468,7 @@
+ 			}
++#endif
+ 			/* short or failed copy falls back to read/write... */
+ 		}

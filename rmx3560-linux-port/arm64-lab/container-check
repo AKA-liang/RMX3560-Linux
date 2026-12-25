@@ -1,0 +1,24 @@
+#!/bin/sh
+# Local guest-only check, without a registry, a host Docker socket or exposed container ports.
+set -eu
+trap 'if [ "$?" -ne 0 ]; then journalctl -b -u docker -u containerd -n 22 --no-pager; fi' EXIT
+cd /run
+docker info --format '{{.Driver}} {{.CgroupVersion}}' > lab-engine
+grep -qx 'overlay2 2' lab-engine
+if ! docker image inspect rmx-lab:local >/dev/null 2>&1; then
+    tar -C /usr/bin -cf - busybox | docker import - rmx-lab:local
+fi
+docker run --pull=never --rm --read-only --cap-drop=ALL --user 65534:65534 \
+    --network=bridge --pids-limit=32 --memory=64m --cpus=0.5 \
+    rmx-lab:local /busybox sh -eu -c '
+    [ "$(/busybox uname -m)" = aarch64 ]
+    [ "$(/busybox id -u)" = 65534 ]
+    [ "$(/busybox cat /sys/fs/cgroup/pids.max)" = 32 ]
+    [ "$(/busybox cat /sys/fs/cgroup/memory.max)" = 67108864 ]
+    [ "$(/busybox cat /sys/fs/cgroup/cpu.max)" = "50000 100000" ]
+    /busybox ip -4 addr show eth0 | /busybox grep -q "inet "
+    echo RMX_CONTAINER_OK
+' > lab-container.tmp
+grep -qx 'RMX_CONTAINER_OK' lab-container.tmp
+mv lab-container.tmp lab-container.ok
+echo RMX_CONTAINER_OK

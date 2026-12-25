@@ -1,0 +1,21 @@
+{
+  "platform": "QEMU virt",
+  "kernel_sha256": "1954e8b891c0346b51c4ff2e57e566e9ed05a909b4730ba894ec41894368b5a0",
+  "curve_source_sha256": "e0e016e7f82cd807ecd5ef2192a6f7e154aa0660079037c3daad9b3896b6c66a",
+  "console_sha256": "1e54362571524a8d51cf0f06d6fc51c59bdc5436b1852b1310b5974797e236b8",
+  "synthetic_samples": {
+    "ap_ntc": 49152,
+    "ltepa_ntc": 114688,
+    "nrpa_ntc": 180224,
+    "ntc_invalid": 16384
+  },
+  "observed_millidegrees": {
+    "ntc_invalid": "unavailable",
+    "nrpa_ntc": "-2060",
+    "ltepa_ntc": "52479",
+    "ap_ntc": "25000"
+  },
+  "clean_shutdown": true,
+  "virtual_pmic": false,
+  "injected_vin5_timeout": false
+}

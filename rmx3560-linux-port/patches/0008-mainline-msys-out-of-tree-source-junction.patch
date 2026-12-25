@@ -1,0 +1,14 @@
+Makefile: do not recreate an existing out-of-tree source link
+
+MSYS2 ln -fsn created a real copy of the source tree when Windows symlink
+creation was unavailable. A later build then tried to replace that directory
+and failed. For the local out-of-tree build the copied directory was removed
+and replaced with an unprivileged NTFS directory junction; guard the ln call
+so Kbuild accepts an existing link/junction. GNU/Linux behaviour is unchanged
+when source does not yet exist.
+
+--- a/Makefile
++++ b/Makefile
+@@
+-	$(Q)ln -fsn $(srcroot) source
++	$(Q)test -e source || ln -fsn $(srcroot) source

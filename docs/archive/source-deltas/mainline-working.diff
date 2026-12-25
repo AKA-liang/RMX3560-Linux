@@ -1,0 +1,244 @@
+--- a/Makefile
++++ b/Makefile
+@@ -700,7 +700,7 @@
+ 		false; \
+ 	fi
+ endif
+-	$(Q)ln -fsn $(srcroot) source
++	$(Q)test -e source || ln -fsn $(srcroot) source
+ 	$(call cmd,makefile)
+ 	$(Q)test -e .gitignore || \
+ 	{ echo "# this is build directory, ignore it"; echo "*"; } > .gitignore
+--- a/arch/arm64/boot/dts/mediatek/Makefile
++++ b/arch/arm64/boot/dts/mediatek/Makefile
+@@ -12,6 +12,8 @@
+ always-y += mt6895-xiaomi-xaga.dtb
+ # oplus qqcandy (OPPO K10 21143 / OnePlus Ace Racing Edition 22801)
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt6895-oplus-qqcandy.dtb
++# realme GT Neo 3 80W (RMX3560 / 21641), alpha compile-only scaffold
++dtb-$(CONFIG_ARCH_MEDIATEK) += mt6895-oplus-rmx3560.dtb
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt7622-rfb1.dtb
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt7622-bananapi-bpi-r64.dtb
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt7981b-cudy-wr3000-v1.dtb
+--- a/drivers/iio/adc/mtk-spmi-pmic-adc.c
++++ b/drivers/iio/adc/mtk-spmi-pmic-adc.c
+@@ -8,6 +8,7 @@
+ #include <linux/err.h>
+ #include <linux/iio/iio.h>
+ #include <linux/kernel.h>
++#include <linux/math64.h>
+ #include <linux/mfd/mt6363/registers.h>
+ #include <linux/mfd/mt6368/registers.h>
+ #include <linux/mfd/mt6373/registers.h>
+@@ -47,6 +48,7 @@
+ 	struct regmap *regmap;
+ 	struct mutex lock;
+ 	struct iio_chan_spec *iio_chans;
++	struct auxadc_channels *channels;
+ 	unsigned int nchannels;
+ 	const struct auxadc_info *info;
+ 	struct regulator *isink_load;
+@@ -88,7 +90,7 @@
+  * The array represents all possible AUXADC channels found
+  * in the supported PMICs.
+  */
+-static struct auxadc_channels auxadc_chans[] = {
++static const struct auxadc_channels auxadc_chans[] = {
+ 	AUXADC_CHANNEL(BATADC, 15),
+ 	AUXADC_CHANNEL(BAT_TEMP, 12),
+ 	AUXADC_CHANNEL(CHIP_TEMP, 12),
+@@ -241,9 +243,9 @@
+ static int get_auxadc_out(struct pmic_adc_device *adc_dev,
+ 			  int channel, int channel2, int *val)
+ {
+-	int ret;
++	int ret, restore;
+ 	u16 buf = 0;
+-	const struct auxadc_channels *auxadc_chan = &auxadc_chans[channel];
++	const struct auxadc_channels *auxadc_chan = &adc_dev->channels[channel];
+ 
+ 	if (!auxadc_chan->regs)
+ 		return -EINVAL;
+@@ -254,10 +256,13 @@
+ 		ret = regmap_update_bits(adc_dev->regmap,
+ 					 auxadc_chan->regs->ext_thr_sel,
+ 					 EXT_THR_SEL_MASK, buf);
+-	}
+-	regmap_write(adc_dev->regmap,
+-		     auxadc_chan->regs->enable_reg,
+-		     auxadc_chan->regs->enable_mask);
++		if (ret)
++			return ret;
++	}
++	ret = regmap_write(adc_dev->regmap, auxadc_chan->regs->enable_reg,
++			   auxadc_chan->regs->enable_mask);
++	if (ret)
++		goto restore_pullup;
+ 	usleep_range(auxadc_chan->avg_num * AUXADC_AVG_TIME_US,
+ 		     (auxadc_chan->avg_num + 1) * AUXADC_AVG_TIME_US);
+ 
+@@ -267,17 +272,21 @@
+ 					    (buf & AUXADC_RDY_BIT),
+ 					    AUXADC_POLL_DELAY_US,
+ 					    AUXADC_TIMEOUT_US);
+-	*val = buf & (BIT(auxadc_chan->res) - 1);
++	if (!ret)
++		*val = buf & (BIT(auxadc_chan->res) - 1);
+ 	if (ret == -ETIMEDOUT)
+ 		dev_err(adc_dev->dev, "%s Time out!\n", auxadc_chan->ch_name);
+ 
+-	/* set PURES to OPEN after measuring done */
++restore_pullup:
++	/* Restore OPEN on failure too, preserving the measurement error. */
+ 	if (auxadc_chan->regs->ext_thr_sel) {
+ 		buf = (ADC_PURES_OPEN << EXT_THR_PURES_SHIFT)
+ 			| auxadc_chan->regs->src_sel;
+-		ret = regmap_update_bits(adc_dev->regmap,
+-					 auxadc_chan->regs->ext_thr_sel,
+-					 EXT_THR_SEL_MASK, buf);
++		restore = regmap_update_bits(adc_dev->regmap,
++					     auxadc_chan->regs->ext_thr_sel,
++					     EXT_THR_SEL_MASK, buf);
++		if (!ret)
++			ret = restore;
+ 	}
+ 
+ 	return ret;
+@@ -306,7 +315,7 @@
+ 	int ret, cnt = 0;
+ 	int max_cnt = AUXADC_TIMEOUT_US / AUXADC_POLL_DELAY_US;
+ 	unsigned int buf = 0;
+-	const struct auxadc_channels *auxadc_chan = &auxadc_chans[AUXADC_IMP];
++	const struct auxadc_channels *auxadc_chan = &adc_dev->channels[AUXADC_IMP];
+ 
+ 	if (!auxadc_chan->regs)
+ 		return -EINVAL;
+@@ -361,14 +370,14 @@
+ 	}
+ 	mutex_unlock(&adc_dev->lock);
+ 
+-	if (ret != -ETIMEDOUT && ret < 0)
++	if (ret < 0)
+ 		goto err;
+ 
+ 	switch (mask) {
+ 	case IIO_CHAN_INFO_PROCESSED:
+-		auxadc_chan = &auxadc_chans[chan->channel];
+-		*val = auxadc_out * auxadc_chan->r_ratio[0] * VOLT_FULL;
+-		*val = (*val / auxadc_chan->r_ratio[1]) >> auxadc_chan->res;
++		auxadc_chan = &adc_dev->channels[chan->channel];
++		*val = div_u64((u64)auxadc_out * auxadc_chan->r_ratio[0] * VOLT_FULL,
++			       auxadc_chan->r_ratio[1]) >> auxadc_chan->res;
+ 		ret = IIO_VAL_INT;
+ 		break;
+ 	case IIO_CHAN_INFO_RAW:
+@@ -446,7 +455,7 @@
+ static int auxadc_get_imp_vbat_ibat(struct pmic_adc_device *adc_dev,
+ 				    int *vbat, int *ibat)
+ {
+-	const struct auxadc_channels *imp_chan = &auxadc_chans[AUXADC_IMP];
++	const struct auxadc_channels *imp_chan = &adc_dev->channels[AUXADC_IMP];
+ 	int auxadc_out;
+ 	int ret;
+ 
+@@ -532,7 +541,7 @@
+ 
+ 	adc_dev->isink_load = devm_regulator_get_exclusive(adc_dev->dev, "isink_load");
+ 	if (IS_ERR(adc_dev->isink_load)) {
+-		dev_err(adc_dev->dev, "Failed to get isink_load regulator, ret=%d\n",
++		dev_err(adc_dev->dev, "Failed to get isink_load regulator, ret=%ld\n",
+ 			PTR_ERR(adc_dev->isink_load));
+ 		return PTR_ERR(adc_dev->isink_load);
+ 	}
+@@ -639,12 +648,14 @@
+ 	if (channel == AUXADC_IMIX_R)
+ 		return auxadc_init_imix_r(adc_dev, node);
+ 	else {
+-		auxadc_chan = &auxadc_chans[channel];
++		auxadc_chan = &adc_dev->channels[channel];
+ 		auxadc_chan->regs = &adc_dev->info->regs_tbl[channel];
+ 	}
+ 
+ 	ret = of_property_read_u32_array(node, "resistance-ratio", val_arr, 2);
+ 	if (!ret) {
++		if (!val_arr[1] || val_arr[1] > U8_MAX || val_arr[0] > U8_MAX)
++			return -EINVAL;
+ 		auxadc_chan->r_ratio[0] = val_arr[0];
+ 		auxadc_chan->r_ratio[1] = val_arr[1];
+ 	} else {
+@@ -706,6 +717,11 @@
+ 
+ 	adc_dev = iio_priv(indio_dev);
+ 	adc_dev->dev = &pdev->dev;
++	/* Each PMIC has its own registers even when channel IDs match. */
++	adc_dev->channels = devm_kmemdup(&pdev->dev, auxadc_chans,
++					 sizeof(auxadc_chans), GFP_KERNEL);
++	if (!adc_dev->channels)
++		return -ENOMEM;
+ 	adc_dev->regmap = dev_get_regmap(pdev->dev.parent, NULL);
+ 	mutex_init(&adc_dev->lock);
+ 	adc_dev->info = of_device_get_match_data(&pdev->dev);
+--- a/drivers/thermal/mediatek/Kconfig
++++ b/drivers/thermal/mediatek/Kconfig
+@@ -45,5 +45,12 @@
+           configures LVTS thermal controllers to collect temperatures
+           via ASIF interface.
+ 
++config MTK_RMX3560_THERMAL
++	tristate "RMX3560 board and power management temperature sensors"
++	depends on ARM64 && HAS_IOMEM && IIO && NVMEM
++	depends on MEDIATEK_SPMI_PMIC_ADC && MT635X_EFUSE
++	help
++	  Read the three MT6895 board thermistors, two 21641 accessory
++	  thermistors and the thermal channels on MT6363 and MT6368.
+ 
+ endif
+--- a/drivers/thermal/mediatek/Makefile
++++ b/drivers/thermal/mediatek/Makefile
+@@ -1,3 +1,4 @@
+ obj-$(CONFIG_MTK_SOC_THERMAL)	+= auxadc_thermal.o
+ obj-$(CONFIG_MTK_LVTS_THERMAL)	+= lvts_thermal.o
+ obj-$(CONFIG_MTK_SOC_THERMAL_LVTS)	+= soc_temp_lvts.o
++obj-$(CONFIG_MTK_RMX3560_THERMAL)	+= rmx3560_temp.o
+--- a/drivers/video/backlight/Makefile
++++ b/drivers/video/backlight/Makefile
+@@ -60,4 +60,8 @@
+ obj-$(CONFIG_BACKLIGHT_ARCXCNN) 	+= arcxcnn_bl.o
+ obj-$(CONFIG_BACKLIGHT_RAVE_SP)		+= rave-sp-backlight.o
+ obj-$(CONFIG_BACKLIGHT_LED)		+= led_bl.o
+-obj-y += mtk-lcd-backlight.o
++# mtk-lcd-backlight.c references vendor-DRM-only mtkfb_set_backlight_level()
++# and devm_backlight_device_register(); no Kconfig gate existed here.
++# The generic arm64 defconfig has these providers as modules, so linking this
++# object built-in fails. Keep it out of the headless mainline build.
++# obj-y += mtk-lcd-backlight.o
+--- a/usr/gen_init_cpio.c
++++ b/usr/gen_init_cpio.c
+@@ -13,6 +13,11 @@
+ #include <errno.h>
+ #include <ctype.h>
+ #include <limits.h>
++
++#ifndef O_LARGEFILE
++/* MSYS2's 64-bit off_t has no separate large-file open flag. */
++#define O_LARGEFILE 0
++#endif
+ 
+ /*
+  * Original work by Jeff Garzik
+@@ -457,6 +462,7 @@
+ 			goto error;
+ 
+ 		if (size) {
++#ifdef __linux__
+ 			this_read = copy_file_range(file, NULL, outfd, NULL, size, 0);
+ 			if (this_read > 0) {
+ 				if (this_read > size)
+@@ -464,6 +470,7 @@
+ 				offset += this_read;
+ 				size -= this_read;
+ 			}
++#endif
+ 			/* short or failed copy falls back to read/write... */
+ 		}
+ 

@@ -1,0 +1,12 @@
+{
+  "installer_image": "94195872de6b4291a6a0bc72ef02b9dc7c19129bd902f579408813d65ed70890",
+  "console_sha256": "3cb72d02c2a514c4c9f42c8c0fef8b98b7ec6d5d3742f8cfec9004dd3796ff4b",
+  "seconds": 660,
+  "mirror": {
+    "sha256": "36595a2a195ec5c8a78be9af5171d0956b291bf41744935a49224d32eb6c41e1",
+    "inrelease": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870",
+    "packages": 163,
+    "package_list": "c323164db3a1d6707c3d076e5988cce956646218fb7c33349f8bb916230b6175"
+  },
+  "first_disk_sha256": "3f62914007f06c4935a0bfb10c30ebdc16b0d97876450cebff6cf9297ef0e7ec"
+}

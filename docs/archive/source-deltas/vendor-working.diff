@@ -1,0 +1,69 @@
+--- a/arch/arm64/Makefile
++++ b/arch/arm64/Makefile
+@@ -121,7 +121,12 @@
+ KBUILD_CPPFLAGS	+= -mlittle-endian
+ CHECKFLAGS	+= -D__AARCH64EL__
+ # Same as above, prefer ELF but fall back to linux target if needed.
+-KBUILD_LDFLAGS	+= -EL $(call ld-option, -maarch64elf, -maarch64linux -z norelro)
++ifeq ($(CONFIG_LD_IS_LLD), y)
++# This LLD is a multi-target Windows build and otherwise defaults to COFF.
++	KBUILD_LDFLAGS	+= -m aarch64linux
++else
++	KBUILD_LDFLAGS	+= -EL $(call ld-option, -maarch64elf, -maarch64linux -z norelro)
++endif
+ UTS_MACHINE	:= aarch64
+ endif
+ 
+--- a/kernel/gen_kheaders.sh
++++ b/kernel/gen_kheaders.sh
+@@ -8,8 +8,17 @@
+ outdir="$(pwd)"
+ tarfile=$1
+ cpio_dir=$outdir/$tarfile.tmp
+-cpio=$abs_srctree/tools/build/cpio
+-tar=$abs_srctree/tools/build/tar
++case "$(uname -s)" in
++MINGW*|MSYS*|CYGWIN*)
++	# tools/build ships Linux ELF host binaries; use the MSYS2 host tools.
++	cpio=cpio
++	tar=tar
++	;;
++*)
++	cpio=$abs_srctree/tools/build/cpio
++	tar=$abs_srctree/tools/build/tar
++	;;
++esac
+ 
+ dir_list="
+ include/
+--- a/net/netfilter/Makefile
++++ b/net/netfilter/Makefile
+@@ -144,7 +144,7 @@
+ obj-$(CONFIG_NETFILTER_XT_TARGET_CLASSIFY) += xt_CLASSIFY.o
+ obj-$(CONFIG_NETFILTER_XT_TARGET_CONNSECMARK) += xt_CONNSECMARK.o
+ obj-$(CONFIG_NETFILTER_XT_TARGET_CT) += xt_CT.o
+-obj-$(CONFIG_NETFILTER_XT_TARGET_DSCP) += xt_DSCP.o
++obj-$(CONFIG_NETFILTER_XT_TARGET_DSCP) += xt_DSCP_upper.o
+ obj-$(CONFIG_NETFILTER_XT_TARGET_HL) += xt_HL.o
+ obj-$(CONFIG_NETFILTER_XT_TARGET_HMARK) += xt_HMARK.o
+ obj-$(CONFIG_NETFILTER_XT_TARGET_LED) += xt_LED.o
+@@ -157,7 +157,7 @@
+ obj-$(CONFIG_NETFILTER_XT_TARGET_MASQUERADE) += xt_MASQUERADE.o
+ obj-$(CONFIG_NETFILTER_XT_TARGET_SECMARK) += xt_SECMARK.o
+ obj-$(CONFIG_NETFILTER_XT_TARGET_TPROXY) += xt_TPROXY.o
+-obj-$(CONFIG_NETFILTER_XT_TARGET_TCPMSS) += xt_TCPMSS.o
++obj-$(CONFIG_NETFILTER_XT_TARGET_TCPMSS) += xt_TCPMSS_upper.o
+ obj-$(CONFIG_NETFILTER_XT_TARGET_TCPOPTSTRIP) += xt_TCPOPTSTRIP.o
+ obj-$(CONFIG_NETFILTER_XT_TARGET_TEE) += xt_TEE.o
+ obj-$(CONFIG_NETFILTER_XT_TARGET_TRACE) += xt_TRACE.o
+--- a/scripts/extract-cert.c
++++ b/scripts/extract-cert.c
+@@ -121,7 +121,7 @@
+ 		fclose(f);
+ 		exit(0);
+ 	} else if (!strncmp(cert_src, "pkcs11:", 7)) {
+-#ifdef OPENSSL_IS_BORINGSSL
++#if defined(OPENSSL_IS_BORINGSSL) || defined(RMX3560_NO_OPENSSL_ENGINE)
+ 		ERR(1, "BoringSSL does not support extracting from PKCS#11");
+ 		exit(1);
+ #else

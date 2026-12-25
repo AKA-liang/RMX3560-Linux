@@ -1,0 +1,30 @@
+{
+  "stage": "shell",
+  "kernel_sha256": "1954e8b891c0346b51c4ff2e57e566e9ed05a909b4730ba894ec41894368b5a0",
+  "fixture": false,
+  "http": {
+    "platform": "qemu-virt",
+    "target": "RMX3560",
+    "service": "nginx"
+  },
+  "ssh": [
+    "lab",
+    "aarch64",
+    "6.18.0",
+    "13.8",
+    "systemd",
+    "ext4",
+    "active",
+    "docker.io=26.1.5+dfsg1-9+deb13u1+b1",
+    "nginx=1.26.3-3+deb13u10",
+    "openssh-server=1:10.0p1-7+deb13u4"
+  ],
+  "interactive_services": [
+    "active",
+    "active",
+    "active"
+  ],
+  "seconds": 59,
+  "console_sha256": "657b19d727963856f1db135a4e9a62c4220ce3785c6497369096ebf57a67aa7b",
+  "clean_shutdown": true
+}

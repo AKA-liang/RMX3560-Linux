@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "target_id": "rmx3560-f40",
+  "display_name": "realme GT Neo 3 80W (China) — Linux port target",
+  "evidence_date": "2026-12-24",
+  "project_boundary": {
+    "goal": "RMX3560-specific native Linux hardware enablement, ultimately Debian ARM64 server",
+    "allowed_now": ["offline evidence", "source audit", "cross-building", "device tree and configuration work"],
+    "not_allowed": ["bootloader authentication bypass", "signature manipulation", "flashing without an authorized tested recovery path"]
+  },
+  "identity": {
+    "product_model": "RMX3560",
+    "device_codename": "RE5489",
+    "board_project": "21641",
+    "soc": "MT6895Z_A/TCZA",
+    "platform": "mt6895",
+    "family": "lisa",
+    "dtb_index": 0,
+    "dtbo_index": 1
+  },
+  "firmware": {
+    "android_release": "14",
+    "build": "RMX3560_14.0.0.932(CN01)",
+    "ota_id": "RMX3560_11.F.40_2400_202503241033",
+    "security_patch": "2025-03-01",
+    "first_api_level": 31,
+    "running_kernel": "5.10.209-android12-9-o-g2a9a714f7ee6"
+  },
+  "boot": {
+    "slot": "_a",
+    "flash_locked": true,
+    "verified_boot_state": "green",
+    "vbmeta_device_state": "locked",
+    "avb_version": "1.2",
+    "verity_mode": "enforcing",
+    "oem_unlock_allowed_android": true,
+    "adb": "verified",
+    "fastbootd": "entered and queried; is-userspace=yes, unlocked=no, secure=yes; unlock ability query unsupported",
+    "bootloader_fastboot": "not enumerated in tested reboots; unlock ability unknown",
+    "official_deep_testing": "submitted and rejected for this model",
+    "recovery_note": "Official hardware recovery: hold Power + Volume Up about 15 s. No unlock performed."
+  },
+  "storage": {
+    "type": "ufs",
+    "logical_sector_size": 4096,
+    "capacity_bytes": 255919652864,
+    "capacity_gib": 238.34375,
+    "gpt_partition_count": 81
+  },
+  "kernel_configuration_gaps": {
+    "present": ["CGROUPS", "OVERLAY_FS", "VETH", "NET_NS", "SECCOMP", "TMPFS", "BLK_DEV_INITRD", "USB_CONFIGFS", "USB_F_ECM", "USB_F_NCM", "USB_F_RNDIS"],
+    "missing_or_disabled": ["PID_NS", "USER_NS", "CGROUP_PIDS", "CGROUP_DEVICE", "BRIDGE_NETFILTER", "DEVTMPFS", "FHANDLE"],
+    "evidence": "evidence/F40/kernel.config"
+  },
+  "hardware_notes": {
+    "ufs_controller": "112b0000; three rails VEMC/VUFS12/VUFS18 observed",
+    "usb_controller": "11201000.usb0 (MTU3 high-speed mode observed)",
+    "wifi": "18000000; vendor driver wlan_drv_gen4m_6895, conninfra/connfem present",
+    "charging_i2c_bindings": ["0/0x5c mp2650-charger", "0/0x68 charge_pump-divider", "1/0x06 op10-fastcg (sy6610_fastcg@06)", "1/0x55 bq27541-battery", "5/0x34 mt6375"],
+    "thermal": "SoC LVTS at 10315000 plus realme-temp-21641 and chargeric_temp_ntc board specifics",
+    "memory_sku": "12 GB; dynamic reserved-memory layout differs from available mainline reference boards",
+    "pin_conflicts_with_qqcandy": ["GPIO90/91: qqcandy UART1 vs RMX3560 charging control", "GPIO119: qqcandy display bias vs RMX3560 battery shipping-mode control"]
+  },
+  "source_baseline": {
+    "official_repo": "https://github.com/realme-kernel-opensource/realme_gt-neo3-AndroidU-kernel-source",
+    "official_commit": "84cca309d8e695cbe9eebc2bc9c0fcf5d851e57e",
+    "official_branch": "master",
+    "official_commit_date": "2024-02-20T10:04:44+08:00",
+    "official_commit_subject": "Synchronize code for realme RMX3562_14.0.0.100(CN01) Based on MTK release TAG:t-alps-release-s0.mp1.rc-V14.75",
+    "official_makefile_version": "5.10.168",
+    "running_kernel_version": "5.10.209",
+    "exact_running_source_verified": false
+  }
+}

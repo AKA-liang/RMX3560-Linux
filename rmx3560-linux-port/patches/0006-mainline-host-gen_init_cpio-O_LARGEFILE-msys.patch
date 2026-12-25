@@ -1,0 +1,19 @@
+usr/gen_init_cpio.c: define O_LARGEFILE=0 when the host libc lacks it
+
+MSYS2's 64-bit off_t does not expose Linux's O_LARGEFILE open flag.
+Default it to zero on such hosts (same meaning for an already 64-bit off_t).
+
+--- a/usr/gen_init_cpio.c
++++ b/usr/gen_init_cpio.c
+@@
+ #include <ctype.h>
+ #include <limits.h>
+ 
++#ifndef O_LARGEFILE
++/* MSYS2's 64-bit off_t has no separate large-file open flag. */
++#define O_LARGEFILE 0
++#endif
++
+ /*
+  * Original work by Jeff Garzik
+  *

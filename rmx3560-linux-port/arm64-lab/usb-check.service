@@ -1,0 +1,11 @@
+[Unit]
+Description=Exercise ECM and NCM against a virtual USB host in QEMU
+After=docker.service nginx.service ssh.service rmx-container-check.service
+Wants=nginx.service ssh.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/rmx-usb/usb-check
+StandardOutput=journal+console
+StandardError=journal+console
+RemainAfterExit=yes
+TimeoutStartSec=180

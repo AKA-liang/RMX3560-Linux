@@ -1,0 +1,74 @@
+#!/bin/sh
+# Run inside an isolated Debian VM with a simulated USB cable and a separate host network stack.
+set -eu
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+[ "$(tr -d '\000' </proc/device-tree/model)" = linux,dummy-virt ]
+[ "$(cat /sys/block/vda/serial)" = rmxcheck ]
+[ "$(uname -m)" = aarch64 ]
+cd /usr/local/lib/rmx-usb
+for name in usbnet cdc_ether cdc_ncm dummy_hcd; do
+    insmod "./$name.ko"
+done
+[ "$(ls /sys/class/udc)" = dummy_udc.0 ]
+mountpoint -q /sys/kernel/config || mount -t configfs none /sys/kernel/config
+g=/sys/kernel/config/usb_gadget/rmxlab
+mkdir "$g"
+cd "$g"
+echo 0x1d6b >idVendor
+echo 0x0104 >idProduct
+mkdir configs/c.1 strings/0x409
+echo qemu-virt >strings/0x409/manufacturer
+echo rmx-virtual-cable >strings/0x409/product
+echo rmxlab >strings/0x409/serialnumber
+trap 'if [ "$?" -ne 0 ]; then echo LAB_USB_FAIL; ip -br addr; dmesg | tail -30; fi' EXIT
+for type in ecm ncm; do
+    case "$type" in
+        ecm) driver=cdc_ether ;;
+        ncm) driver=cdc_ncm ;;
+    esac
+    f=functions/$type.lab
+    mkdir "$f"
+    ln -s "$g/$f" configs/c.1/f1
+    echo dummy_udc.0 >UDC
+    host=
+    for i in $(seq 1 50); do
+        for p in /sys/class/net/*; do
+            if [ -L "$p/device/driver" ] && [ "$(basename "$(readlink "$p/device/driver")")" = "$driver" ]; then
+                host=$(basename "$p")
+            fi
+        done
+        [ -z "$host" ] || break
+        sleep 0.2
+    done
+    [ -n "$host" ]
+    peer=$(cat "$f/ifname")
+    [ "$peer" != "$host" ]
+    echo "LAB_USB $type simulated-host=$host gadget=$peer driver=$driver"
+    ip netns add usb-host
+    ip link set "$host" netns usb-host
+    ip addr add 192.0.2.1/30 dev "$peer"
+    ip link set "$peer" up
+    ip -n usb-host addr add 192.0.2.2/30 dev "$host"
+    ip -n usb-host link set lo up
+    ip -n usb-host link set "$host" up
+    ip -n usb-host route get 192.0.2.1 | grep -Fq "dev $host "
+    ip netns exec usb-host curl --noproxy '*' -fsS --retry 4 --retry-all-errors --max-time 8 \
+        http://192.0.2.1/health.json >/run/usb-body
+    cmp /run/usb-body /var/www/html/health.json
+    # A full login from the host is already tested over virtio. Here verify
+    # the USB path reaches this guest's own SSH host identity.
+    ip netns exec usb-host ssh-keyscan -4 -T 6 -t ed25519 192.0.2.1 2>/dev/null |
+        awk '$1 == "192.0.2.1" && $2 == "ssh-ed25519" && NF == 3 {print $2,$3}' >/run/usb-hostkey.pub
+    [ "$(wc -l </run/usb-hostkey.pub)" = 1 ]
+    awk '{print $1,$2}' /etc/ssh/ssh_host_ed25519_key.pub | cmp - /run/usb-hostkey.pub
+    echo "$type HTTP_OK SSH_HOST_KEY_OK" >>/run/lab-usb.tmp
+    ip netns del usb-host
+    echo "" >UDC
+    unlink configs/c.1/f1
+    rmdir "$f"
+done
+rmdir configs/c.1 strings/0x409
+cd /
+rmdir "$g"
+mv /run/lab-usb.tmp /run/lab-usb.ok
+cat /run/lab-usb.ok

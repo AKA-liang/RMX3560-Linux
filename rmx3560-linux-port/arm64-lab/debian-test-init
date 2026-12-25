@@ -1,0 +1,23 @@
+#!/bin/sh
+# Provision test fixtures only on the throwaway virtio disk chosen by the test runner.
+export PATH=/bin
+stop() { echo "TEST_FIXTURE_FAIL $*"; poweroff -f; while :; do sleep 1; done; }
+mount -t proc proc /proc || stop proc
+mount -t sysfs sysfs /sys || stop sys
+mount -t devtmpfs devtmpfs /dev || stop dev
+[ "$(tr -d '\000' </proc/device-tree/model)" = linux,dummy-virt ] || stop platform
+[ "$(cat /sys/block/vda/serial)" = rmxcheck ] || stop serial
+mount -t ext4 /dev/vda /new || stop mount
+cp /container-check /new/usr/local/sbin/rmx-container-check || stop probe
+cp /container-check.service /new/etc/systemd/system/rmx-container-check.service || stop unit
+ln -s ../rmx-container-check.service /new/etc/systemd/system/multi-user.target.wants/rmx-container-check.service || stop link
+if [ -f /usb-check ]; then
+    mkdir -p /new/usr/local/lib/rmx-usb || stop usb-dir
+    cp /usb-check /*.ko /new/usr/local/lib/rmx-usb/ || stop usb-modules
+    cp /usb-check.service /new/etc/systemd/system/rmx-usb-check.service || stop usb-unit
+    ln -s ../rmx-usb-check.service /new/etc/systemd/system/multi-user.target.wants/rmx-usb-check.service || stop usb-link
+fi
+for fs in sys proc dev; do
+    mount -o move "/$fs" "/new/$fs" || stop "$fs"
+done
+exec switch_root /new /sbin/init

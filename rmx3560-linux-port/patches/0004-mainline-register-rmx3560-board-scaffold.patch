@@ -1,0 +1,17 @@
+arm64: dts: mediatek: add RMX3560 mainline board scaffold
+
+Register a separate realme GT Neo 3 80W (RMX3560 / project 21641) board
+target in the pinned MT6895 mainline 6.18 tree. The DTS itself lives at
+rmx3560-linux-port/dts/mainline/mt6895-oplus-rmx3560.dts and is copied into
+the source tree by scripts/build-mainline-rmx-dtb.sh.
+
+This is an alpha compile-only scaffold, not an executable board port.
+
+--- a/arch/arm64/boot/dts/mediatek/Makefile
++++ b/arch/arm64/boot/dts/mediatek/Makefile
+@@
+ # oplus qqcandy (OPPO K10 21143 / OnePlus Ace Racing Edition 22801)
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt6895-oplus-qqcandy.dtb
++# realme GT Neo 3 80W (RMX3560 / 21641), alpha compile-only scaffold
++dtb-$(CONFIG_ARCH_MEDIATEK) += mt6895-oplus-rmx3560.dtb
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt7622-rfb1.dtb

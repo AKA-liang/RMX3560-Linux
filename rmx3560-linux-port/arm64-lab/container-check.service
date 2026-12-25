@@ -1,0 +1,11 @@
+[Unit]
+Description=Validate local container on disposable RMX3560 guest copy
+After=docker.service
+Wants=docker.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/rmx-container-check
+StandardOutput=journal+console
+StandardError=journal+console
+RemainAfterExit=yes
+TimeoutStartSec=300

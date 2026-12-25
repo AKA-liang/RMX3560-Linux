@@ -1,0 +1,24 @@
+arm64: select aarch64linux ELF emulation for ld.lld (build-host compatibility)
+
+This vendor tree predates the CONFIG_LD_IS_LLD guard around -EL and the
+GNU emulation-selection ld-option checks. The MSYS2 multi-target ld.lld on
+Windows otherwise defaults to COFF and rejects GNU ELF options such as -z and
+-soname. Select its aarch64linux ELF emulation explicitly for LLD. GNU BFD
+keeps the original -EL / ld-option path.
+
+--- a/arch/arm64/Makefile
++++ b/arch/arm64/Makefile
+@@ -121,7 +121,9 @@ else
+ 	KBUILD_CPPFLAGS	+= -mlittle-endian
+ 	CHECKFLAGS	+= -D__AARCH64EL__
+ 	# Same as above, prefer ELF but fall back to linux target if needed.
+-	KBUILD_LDFLAGS	+= -EL $(call ld-option, -maarch64elf, -maarch64linux -z norelro)
++ifeq ($(CONFIG_LD_IS_LLD), y)
++# This LLD is a multi-target Windows build and otherwise defaults to COFF.
++	KBUILD_LDFLAGS	+= -m aarch64linux
++else
++	KBUILD_LDFLAGS	+= -EL $(call ld-option, -maarch64elf, -maarch64linux -z norelro)
++endif
+ 	UTS_MACHINE	:= aarch64
+ endif
+ 

@@ -1,0 +1,18 @@
+{
+  "mode": "mainline-local",
+  "passed": true,
+  "kernel_sha256": "254989cfe2d47ced8df1fd6738bfacafceb5bab4974a81ba39e480a27fb978e1",
+  "ramdisk_sha256": "13c3a8379fdce378362293d3ab777a4825170bad967b9133f83cbb5aeadcb5d8",
+  "board_served": null,
+  "host_http": null,
+  "emulator": "QEMU emulator version 11.2.0",
+  "returncode": 0,
+  "stderr": "",
+  "log_sha256": "a3d86da7e672bd2a193b0f40ba9fe66e14c6ad378d5e10f0a98a73b9c26c1e86",
+  "checks": {
+    "pid1": true,
+    "guest_http": true,
+    "shutdown": true,
+    "no_panic": true
+  }
+}

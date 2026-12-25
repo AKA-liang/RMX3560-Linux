@@ -1,0 +1,27 @@
+{
+  "mode": "f40-usb",
+  "passed": true,
+  "kernel_sha256": "a4d9d0bf55bf84240205ed7317b8ab23a352fbf123116bdcf70541181abeeb7a",
+  "ramdisk_sha256": "8043e075728db9c88d87015fe436233bc3d973b9a8d02c4b05d2bef90db3f85f",
+  "board_served": true,
+  "host_http": {
+    "target": "RMX3560",
+    "board": 21641,
+    "platform": "qemu-virt",
+    "kernel": "5.10.209-android12-9-o-g2a9a714f7ee6",
+    "pid": 1,
+    "status": "ok"
+  },
+  "emulator": "QEMU emulator version 11.2.0",
+  "returncode": 0,
+  "stderr": "usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa\r\nusbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa\r\nusbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa\r\n",
+  "log_sha256": "e706c871a6c3c0605635bf0c09a1157136fd3abc97deac01863a12b222f60a63",
+  "checks": {
+    "pid1": true,
+    "guest_http": true,
+    "shutdown": true,
+    "no_panic": true,
+    "host_http": true,
+    "host_board_matches": true
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "artifact_set": "vendor-5.10.168-f40cfg-20261224",
+  "status": "built_offline_not_booted",
+  "build_completed_local": "2026-12-24T22:38:11+08:00",
+  "make_image_exit_code": 0,
+  "outputs": [
+    {
+      "file": "Image",
+      "bytes": 48205788,
+      "sha256": "0afce7e3a49fb608d690aa10562fe4c3886871a80cbaa846531b7c58329f025c",
+      "type": "Linux kernel ARM64 boot executable Image, little-endian, 4K pages",
+      "magic_offset_56": "41524d64"
+    },
+    {
+      "file": "System.map",
+      "bytes": 8105324,
+      "sha256": "bde79aa00961d2aa4cec59dea15b2b0a59eaad041d5f9cccb14dd9c71f221d55"
+    },
+    {
+      "file": "kernel.config",
+      "bytes": 231159,
+      "sha256": "925f52a06650775d305246a5cd05727850cd1c668bed634246a7f1bbe91f8888"
+    }
+  ],
+  "local_only_large_outputs": {
+    "vmlinux": {
+      "bytes": 417088872,
+      "sha256": "acaa019497d3ff0c117bc7bf4e25c99ddb845fc7f5028600726974e343e38083",
+      "elf": "64-bit LSB shared object, ARM aarch64, statically linked, with debug_info, not stripped",
+      "build_id": "88aebdbc35fd1665b20f5899b3f8373f05b4209f",
+      "entry": "0xffffffc008000000"
+    },
+    "vmlinux.o": {
+      "bytes": 1060287832,
+      "sha256": "a1a50d226b81832b726441912cccd3322eaedfa89b68b274fa1a12e7d6e7005f"
+    }
+  },
+  "kernel": {
+    "make_kernelrelease": "5.10.168",
+    "banner": "Linux version 5.10.168 (rmx3560-port@offline) (clang version 23.1.8 ..., LLD 23.1.8 ...)",
+    "uts_version": "#3 SMP PREEMPT Thu Dec 24 22:29:01 CST 2026",
+    "machine": "aarch64",
+    "config_source": "evidence/F40/kernel.config (actual 5.10.209 runtime snapshot)",
+    "config_source_sha256": "f3aef7147fe2f0beeb1b2342498d49d58606f59064c2e4d6dc89d297f954bdc4",
+    "config_normalization": "olddefconfig against official 5.10.168 Kconfig with MSYS Clang 23.1.8 LLVM=1 LLVM_IAS=1",
+    "config_delta_after_initial_normalization": {"removed_symbols": 52, "added_symbols": 17, "changed_values": 4},
+    "exact_running_5_10_209_source": false
+  },
+  "source": {
+    "kernel_repository": "https://github.com/realme-kernel-opensource/realme_gt-neo3-AndroidU-kernel-source",
+    "kernel_commit": "84cca309d8e695cbe9eebc2bc9c0fcf5d851e57e",
+    "kernel_commit_subject": "Synchronize code for realme RMX3562_14.0.0.100(CN01) Based on MTK release TAG:t-alps-release-s0.mp1.rc-V14.75",
+    "kernel_tar_sha256": "f1da83520b34a96eb4c6e43450d296fa4b9a94b715d0b98d4670d2da28e938b9",
+    "vendor_repository": "https://github.com/realme-kernel-opensource/realme_gt-neo3-AndroidU-vendor-source",
+    "vendor_commit": "c442be082573c72bc22bbcda1541023c21063d34",
+    "vendor_tar_sha256": "471f35b4c9911ea95bb444dc1be91c2fe71207538c4f2dbbd3623ed05dcb89a8"
+  },
+  "host_build": {
+    "os": "Windows, MSYS2",
+    "make": "GNU Make 4.4.1",
+    "dtc": "1.8.1",
+    "target_compiler": "MSYS Clang/LLVM 23.1.8, target aarch64-linux-gnu, LLVM_IAS=1",
+    "linker": "ld.lld 23.1.8, -m aarch64linux for main and -m armelf_linux_eabi for compat vDSO",
+    "host_compiler": "GCC 16.2.0",
+    "make_args": [
+      "ARCH=arm64",
+      "CROSS_COMPILE=aarch64-linux-gnu-",
+      "LLVM=1",
+      "LLVM_IAS=1",
+      "HOSTCFLAGS=-DRMX3560_NO_OPENSSL_ENGINE",
+      "KCFLAGS=-Wno-error -Wno-strict-prototypes -Wno-default-const-init-var-unsafe -Wno-default-const-init-field-unsafe -Wno-uninitialized-const-pointer",
+      "LD_COMPAT=ld.lld -m armelf_linux_eabi",
+      "PYTHON=python3",
+      "KBUILD_BUILD_USER=rmx3560-port",
+      "KBUILD_BUILD_HOST=offline"
+    ],
+    "final_link_jobs": 1,
+    "final_link_note": "GNU make -jN triggered a Unix-only jobserver-exec helper; incremental final link was completed with make -j1 after all compilation finished."
+  },
+  "not_produced_or_verified": [
+    "boot.img / vendor_boot.img / dtbo.img or any flashable partition image",
+    "loadable kernel modules for this build",
+    "runtime boot on the phone",
+    "display, modem, charging, thermal, UFS or Wi-Fi functionality on RMX3560",
+    "exact parity with factory 5.10.209 kernel or its modules"
+  ]
+}

@@ -1,0 +1,25 @@
+# RMX3560 headless mainline bring-up fragment for the pinned MT6895 6.18 fork.
+# Apply on top of arch/arm64/configs/defconfig, then run olddefconfig.
+# These are the drivers directly corresponding to DTS hardware already written
+# from actual RMX3560 FDT evidence (UFS + PMIC/regulators/PMIF + PHY + pinctrl).
+CONFIG_MTK_SCPSYS_MT6895=y
+CONFIG_SPMI_MTK_PMIF=y
+CONFIG_MFD_MTK_SPMI_PMIC=y
+CONFIG_REGULATOR_MT6363=y
+CONFIG_SCSI_UFS_MEDIATEK=y
+CONFIG_PHY_MTK_UFS=y
+CONFIG_UFS_FS=y
+# USB bring-up candidate: actual vusb33-supply points to MT6368 VUSB.
+# Keep MT6375 charger/gauge MFD disabled until its board values are translated.
+CONFIG_REGULATOR_MT6368=y
+CONFIG_USB_CONFIGFS=y
+CONFIG_USB_F_ECM=y
+CONFIG_USB_F_NCM=y
+CONFIG_USB_F_RNDIS=y
+# Thermal: the MT6895 LVTS compatible is handled by soc_temp_lvts.c, gated by
+# MTK_SOC_THERMAL_LVTS (inside the MTK_THERMAL menu). It was not enabled in
+# the generic defconfig, so thermal zones had no built-in sensor provider.
+CONFIG_MTK_THERMAL=y
+CONFIG_MTK_SOC_THERMAL_LVTS=y
+# The three LVTS calibration cells belong to mediatek,devinfo.
+CONFIG_NVMEM_MTK_DEVINFO=y

@@ -1,0 +1,70 @@
+[
+  {
+    "stage": "first",
+    "kernel_sha256": "66800d39a1250007567aae8c9e2110914510913ad21beb889844e895640cd264",
+    "fixture": true,
+    "http": {
+      "platform": "qemu-virt",
+      "target": "RMX3560",
+      "service": "nginx"
+    },
+    "ssh": [
+      "lab",
+      "aarch64",
+      "6.18.0",
+      "13.8",
+      "systemd",
+      "ext4",
+      "active",
+      "docker.io=26.1.5+dfsg1-9+deb13u1+b1",
+      "nginx=1.26.3-3+deb13u10",
+      "openssh-server=1:10.0p1-7+deb13u4"
+    ],
+    "container": [
+      "active",
+      "active",
+      "active",
+      "active",
+      "overlay2 2",
+      "RMX_CONTAINER_OK"
+    ],
+    "persistence": "wrote",
+    "seconds": 44,
+    "console_sha256": "80cc2be62644f39e7d444b9e0a2cbbf4df457a9730c4d56ae221f8859e8e4a4f",
+    "clean_shutdown": true
+  },
+  {
+    "stage": "second",
+    "kernel_sha256": "66800d39a1250007567aae8c9e2110914510913ad21beb889844e895640cd264",
+    "fixture": false,
+    "ssh": [
+      "lab",
+      "aarch64",
+      "6.18.0",
+      "13.8",
+      "systemd",
+      "ext4",
+      "active",
+      "docker.io=26.1.5+dfsg1-9+deb13u1+b1",
+      "nginx=1.26.3-3+deb13u10",
+      "openssh-server=1:10.0p1-7+deb13u4"
+    ],
+    "http": {
+      "platform": "qemu-virt",
+      "target": "RMX3560",
+      "service": "nginx"
+    },
+    "container": [
+      "active",
+      "active",
+      "active",
+      "active",
+      "overlay2 2",
+      "RMX_CONTAINER_OK"
+    ],
+    "persistence": "read",
+    "seconds": 40,
+    "console_sha256": "f0c7ed2a4dc7e39e8f7c19fd702966bc76e44f1124e751714f0c38d96a376f81",
+    "clean_shutdown": true
+  }
+]

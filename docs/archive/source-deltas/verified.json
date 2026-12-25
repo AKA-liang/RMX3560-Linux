@@ -1,0 +1,66 @@
+[
+  {
+    "tree": "mt6895-mainline-6.18",
+    "archive": "mt6895-mainline-6.18-qqcandy.tar.gz",
+    "archive_sha256": "ffd34c1ff0f64fd4476aa5b00da6bee0f45e942a24cdacbde0e838e224ea4ae0",
+    "diff": "mainline-working.diff",
+    "diff_sha256": "a545e8b8e7381f9fc8503309dfd3d4aaa457002cebc6f74f94a45c566058b513",
+    "files": {
+      "Makefile": {
+        "baseline": "7c7b468f076ebba026d7bc843c35aece91eb36369ba69768378ff767bb34ec56",
+        "local": "6ca7ae10b5f4dbabcd054689b8e50f39346ab5fcaea77a0c02c40b7bfc983073"
+      },
+      "arch/arm64/boot/dts/mediatek/Makefile": {
+        "baseline": "d17e2107aa92ced743a6e2353ef5d087f89317cf5cb0072391b4254ffcb5f322",
+        "local": "4b639e95035f47cb67e4f109bb079f0e0580e66f9c5e366a696ffb04b7f126fd"
+      },
+      "drivers/iio/adc/mtk-spmi-pmic-adc.c": {
+        "baseline": "f342e859e08c562d953f8e8f7dfcfa87bf4bbc0547a35143f70d9bccf10e42dd",
+        "local": "d93cd33cebab2ee2bf6d8cbc5d38c978c644b854e34a4b4d4bb7765bd4a546a5"
+      },
+      "drivers/thermal/mediatek/Kconfig": {
+        "baseline": "acbeeb5663857ef64daf94833e88b524b7c153986a69af5ea898d696c8aac72f",
+        "local": "0caceb50af7f943c09d320e3a092e1c4580372d625c08316de6dc596d888c270"
+      },
+      "drivers/thermal/mediatek/Makefile": {
+        "baseline": "19f7355fff7986e1f3dc6c492dc6196aa91676329a08050c49b34d36110b3e17",
+        "local": "d541a898b037de2f5bc0e5cd830f14ad0c276678bd965580a2d2cdf593ac0fed"
+      },
+      "drivers/video/backlight/Makefile": {
+        "baseline": "ae09b6b0b32188d24f92400023a4bdcfa3ad9b82223d4e936e865cf62fe9b876",
+        "local": "97937f1b2db96b40d0079a03f46c24cb05d213a95953062613716681e65aa1b3"
+      },
+      "usr/gen_init_cpio.c": {
+        "baseline": "7e45a03ac8d0416a794c3be20cce24d23cc6fadbfc1e9e18ef6edd5f408eaaca",
+        "local": "62eacf563f500fde98cf663f3ead60ffc5551343ea6a310f84e1d3b5ceaabca8"
+      }
+    },
+    "checked_replay_equal": true
+  },
+  {
+    "tree": "realme-kernel-full",
+    "archive": "realme-AndroidU-kernel-source-master.tar.gz",
+    "archive_sha256": "f1da83520b34a96eb4c6e43450d296fa4b9a94b715d0b98d4670d2da28e938b9",
+    "diff": "vendor-working.diff",
+    "diff_sha256": "02438052036369048d3035c945278d9de0783881ab4bdc51e1f9b3eb2a748dc4",
+    "files": {
+      "arch/arm64/Makefile": {
+        "baseline": "5a6c8c8d4098e59eba82639f022d92aa69509e9673f362141d1445c9553e8e7a",
+        "local": "20cec8e4bf77ccb91c1e34367f521db22467604c7015cbc2f9359140b05fe0c0"
+      },
+      "kernel/gen_kheaders.sh": {
+        "baseline": "395842af899a10f630a7b51a80ce80c97e3eb21c4aa352e4732190222ae3a7ca",
+        "local": "d753c7e0350d4b0f116fdc9abb08c5c5cbbff593e3bf46ddb17b5ddcadb06d4c"
+      },
+      "net/netfilter/Makefile": {
+        "baseline": "45d8b19acb6896f1773ae7484a3bcdbb4ecd36eb2706e8eb38aaff4b47fb4b85",
+        "local": "2086605b63e01c801c3fb609b2bbc27871e22e54012391f77b9c77060ea6f4bd"
+      },
+      "scripts/extract-cert.c": {
+        "baseline": "dd4eb7f6392030ff96d63a36e79ce8dd1e46e6a2757f1f4d2116ff8a8dc49073",
+        "local": "6231f7962fc6b29c0f861e9cd5898dfdbc2b145a3ab4b603d0490ef84ff2d729"
+      }
+    },
+    "checked_replay_equal": true
+  }
+]

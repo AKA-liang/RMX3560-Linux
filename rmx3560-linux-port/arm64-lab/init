@@ -1,0 +1,76 @@
+#!/bin/sh
+export PATH=/bin
+fail() {
+    echo "LAB_FAIL $*"
+    poweroff -f
+    while :; do sleep 1; done
+}
+mount -t proc proc /proc || fail proc
+mount -t sysfs sysfs /sys || fail sysfs
+echo "LAB_INIT pid=$$ arch=$(uname -m) kernel=$(uname -r)"
+[ "$$" = 1 ] && [ "$(uname -m)" = aarch64 ] || fail architecture
+model=$(tr -d '\000' </proc/device-tree/model)
+echo "LAB_MACHINE $model"
+case "$model" in
+    linux,dummy-virt|*QEMU*) ;;
+    *) fail "virtual hardware only" ;;
+esac
+ip link set lo up || fail loopback
+iface=
+case " $(cat /proc/cmdline) " in
+    *" lab.nic=virtio "*)
+        for mod in failover net_failover virtio_mmio virtio_net; do
+            insmod /lib/$mod.ko || fail "$mod"
+        done
+        iface=eth0
+        ;;
+    *" lab.nic=usb "*) iface=usb0 ;;
+    *" lab.nic=server "*)
+        iface=eth0
+        mount -t devtmpfs devtmpfs /dev || fail devtmpfs
+        n=0
+        while [ ! -b /dev/vda ]; do
+            [ "$n" -lt 5 ] || fail "missing virtio disk"
+            sleep 1
+            n=$((n + 1))
+        done
+        if [ -f /seed.json ]; then
+            mount -t ext4 /dev/vda /disk || fail mount
+            [ ! -e /disk/board.json ] || fail "expected empty disk"
+            cat /seed.json >/disk/board.json || fail write
+            cmp /seed.json /disk/board.json || fail compare
+            echo LAB_SAVED
+        else
+            mount -t ext4 -o ro,noload /dev/vda /disk || fail readonly
+            [ -s /disk/board.json ] || fail "missing persisted board"
+            echo LAB_RESTORED
+        fi
+        ;;
+esac
+if [ -n "$iface" ]; then
+    n=0
+    while [ ! -e "/sys/class/net/$iface" ]; do
+        [ "$n" -lt 5 ] || { ip link; fail "missing $iface"; }
+        sleep 1
+        n=$((n + 1))
+    done
+    ip addr add 10.0.2.15/24 dev "$iface" || fail address
+    ip link set "$iface" up || fail network
+    ip -4 addr show "$iface"
+fi
+if [ -f /server-checks ]; then
+    . /server-checks
+fi
+echo "{\"target\":\"RMX3560\",\"board\":21641,\"platform\":\"qemu-virt\",\"kernel\":\"$(uname -r)\",\"pid\":$$,\"status\":\"ok\"}" >/www/health.json
+httpd -p 8080 -h /www || fail httpd
+wget -q -T 4 -O /tmp/response http://127.0.0.1:8080/health.json || fail wget
+cmp /tmp/response /www/health.json || fail compare
+echo "LAB_HTTP_OK $(cat /tmp/response)"
+[ -z "$iface" ] || sleep 6
+if [ -d /disk ]; then
+    busybox umount /disk || fail umount
+    echo LAB_UNMOUNTED
+fi
+echo "LAB_DONE"
+poweroff -f
+while :; do sleep 1; done

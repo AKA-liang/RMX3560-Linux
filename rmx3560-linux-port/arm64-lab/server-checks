@@ -1,0 +1,18 @@
+# Sourced by the two QEMU server modes only.
+cg=/sys/fs/cgroup
+mount -t cgroup2 none "$cg" || fail cgroup2
+echo "LAB_CONTROLLERS $(cat "$cg/cgroup.controllers")"
+echo +pids >"$cg/cgroup.subtree_control" || fail pids
+busybox mkdir "$cg/lab" || fail "pids group"
+echo 8 >"$cg/lab/pids.max" || fail "pids limit"
+[ "$(cat "$cg/lab/pids.max")" = 8 ] || fail "pids readback"
+busybox rmdir "$cg/lab" || fail "pids cleanup"
+busybox umount "$cg" || fail "cgroup umount"
+echo LAB_CGROUP2_OK
+
+ip link show eth0 >/dev/null || fail "outer link"
+busybox unshare -mpnf --mount-proc sh -c '
+    [ "$$" = 1 ] && ip link show lo >/dev/null && ! ip link show eth0 >/dev/null 2>&1
+' || fail "PID, mount and network namespaces"
+ip link show eth0 >/dev/null || fail "outer network lost"
+echo LAB_NAMESPACES_OK

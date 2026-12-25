@@ -1,0 +1,29 @@
+kheaders: use the MSYS2 host cpio and tar on Windows build hosts
+
+kernel/gen_kheaders.sh hardcodes tools/build/cpio and tools/build/tar.
+Those are Linux x86-64 ELF binaries shipped in the Realme source archive and
+cannot execute natively on Windows (recipe exit 126). On MINGW/MSYS/Cygwin,
+use the GNU cpio/tar installed in the MSYS2 host environment instead.
+
+--- a/kernel/gen_kheaders.sh
++++ b/kernel/gen_kheaders.sh
+@@ -8,8 +8,18 @@ sfile="$(readlink -f "$0")"
+ outdir="$(pwd)"
+ tarfile=$1
+ cpio_dir=$outdir/$tarfile.tmp
+-cpio=$abs_srctree/tools/build/cpio
+-tar=$abs_srctree/tools/build/tar
++case "$(uname -s)" in
++MINGW*|MSYS*|CYGWIN*)
++	# tools/build ships Linux ELF host binaries; use the MSYS2 host tools.
++	cpio=cpio
++	tar=tar
++	;;
++*)
++	cpio=$abs_srctree/tools/build/cpio
++	tar=$abs_srctree/tools/build/tar
++	;;
++esac
+ 
+ dir_list="
+ include/

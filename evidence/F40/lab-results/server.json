@@ -1,0 +1,68 @@
+[
+  {
+    "mode": "server-save",
+    "passed": true,
+    "kernel_sha256": "94195872de6b4291a6a0bc72ef02b9dc7c19129bd902f579408813d65ed70890",
+    "ramdisk_sha256": "7acc34ab4c68d394f088596cbbc8f83e7fe8964e8f5f35aff13c84dc865c4d96",
+    "board_served": true,
+    "host_http": {
+      "target": "RMX3560",
+      "board": 21641,
+      "platform": "qemu-virt",
+      "kernel": "6.18.0",
+      "pid": 1,
+      "status": "ok"
+    },
+    "emulator": "QEMU emulator version 11.2.0",
+    "returncode": 0,
+    "stderr": "",
+    "log_sha256": "1f3e06b850c6310550eca4503ff4b7697ab1b03c752f6fa32babf5045d636e26",
+    "checks": {
+      "pid1": true,
+      "guest_http": true,
+      "shutdown": true,
+      "no_panic": true,
+      "host_http": true,
+      "host_board_matches": true,
+      "ext4": true,
+      "cgroup2_pids": true,
+      "namespaces": true
+    },
+    "board_sha256": "6c39b15f40a0146eab74eef54413ad6849d3957bf7ddd7a4c4e835efe082fca6",
+    "disk_sha256": "8e24a779421d091e3d30431d96ade80b3ceb88b4b82ee347ac3735e7f9cbe7d0",
+    "disk_before_sha256": "1359a9f3ae591edf2fd3d7cb33c93200118eb49a6927f491f565499d615bd246"
+  },
+  {
+    "mode": "server-restore",
+    "passed": true,
+    "kernel_sha256": "94195872de6b4291a6a0bc72ef02b9dc7c19129bd902f579408813d65ed70890",
+    "ramdisk_sha256": "e4b8b6d3e7b3c869e21b61a35d567e128c3f2024f4292249ad755da1e18e3b62",
+    "board_served": true,
+    "host_http": {
+      "target": "RMX3560",
+      "board": 21641,
+      "platform": "qemu-virt",
+      "kernel": "6.18.0",
+      "pid": 1,
+      "status": "ok"
+    },
+    "emulator": "QEMU emulator version 11.2.0",
+    "returncode": 0,
+    "stderr": "",
+    "log_sha256": "f3bbc047b252a589cd92c8b7e203e4bea9683799bdef92e6e24aa20119cfee8f",
+    "checks": {
+      "pid1": true,
+      "guest_http": true,
+      "shutdown": true,
+      "no_panic": true,
+      "host_http": true,
+      "host_board_matches": true,
+      "ext4": true,
+      "cgroup2_pids": true,
+      "namespaces": true
+    },
+    "board_sha256": "6c39b15f40a0146eab74eef54413ad6849d3957bf7ddd7a4c4e835efe082fca6",
+    "disk_sha256": "8e24a779421d091e3d30431d96ade80b3ceb88b4b82ee347ac3735e7f9cbe7d0",
+    "disk_before_sha256": "8e24a779421d091e3d30431d96ade80b3ceb88b4b82ee347ac3735e7f9cbe7d0"
+  }
+]

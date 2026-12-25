@@ -1,0 +1,27 @@
+{
+  "mode": "debian-virtio",
+  "passed": true,
+  "kernel_sha256": "0c57da85c644612106cba32d3528151c73b752ad72eb0f20b898f677406e5e65",
+  "ramdisk_sha256": "b763a7496de7004ec6dbf4f58d9f986d52cfa2838e4370c63a2a0a7770c2edd8",
+  "board_served": true,
+  "host_http": {
+    "target": "RMX3560",
+    "board": 21641,
+    "platform": "qemu-virt",
+    "kernel": "6.12.117+deb13-arm64",
+    "pid": 1,
+    "status": "ok"
+  },
+  "emulator": "QEMU emulator version 11.2.0",
+  "returncode": 0,
+  "stderr": "",
+  "log_sha256": "3dddeb74e37f6eef03ccd81751f4680ef45da63f3e7e78194d41a8f5095ae743",
+  "checks": {
+    "pid1": true,
+    "guest_http": true,
+    "shutdown": true,
+    "no_panic": true,
+    "host_http": true,
+    "host_board_matches": true
+  }
+}
