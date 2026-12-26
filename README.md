@@ -1,59 +1,80 @@
-# 真我 GT Neo 3 原生 Linux 服务器移植研究
+# 真我 GT Neo 3 上的原生 Linux 服务器
 
-**RMX3560 · 国行 80W · RE5489 · 主板 21641 · MediaTek MT6895 · Android 14 F.40**
+**realme GT Neo 3 80W · RMX3560 · 主板 21641 · 天玑 8100（MT6895）**
 
-目标是让这台闲置手机独立启动 ARM64 Linux，用 Debian 提供 SSH、Web 和容器服务。本文记录 2026 年 12 月 24 至 25 日的实验，供继续移植和核对历史结果使用。
+能不能让一台闲置手机独立启动 Linux，用 Debian 运行 SSH、Nginx 和 Docker？这个项目记录了从核对原厂硬件、编译板级内核，到在 ARM64 虚拟机里验证服务的过程。
 
-> **当前阶段为板级适配与离线验证。** 实机最后一次检查仍为原厂 Android，Bootloader 锁定。已编译 Linux 内核，Debian 服务在电脑的 QEMU 虚拟硬件上通过测试。没有证明手机可以启动这些内核，仓库不提供刷机包。
+> **真机尚未启动自编内核。** 最近一次检查时，手机仍运行原厂 Android 14 F.40，Bootloader 锁定。Debian 与容器测试在 QEMU 上完成。仓库里的内核文件不能直接刷入手机。
 
-[硬件基线](rmx3560-linux-port/target/rmx3560-f40.json) · [板级 DTS](rmx3560-linux-port/dts/mainline/mt6895-oplus-rmx3560.dts) · [温度驱动](rmx3560-linux-port/drivers/thermal/mediatek/rmx3560_temp.c) · [服务器测试](rmx3560-linux-port/artifacts/mainline-6.18.0-rmx-thermal-server-20261225/DEBIAN_VALIDATION.json) · [研究时间线](docs/PROJECT_STATE.md)
+[English overview](rmx3560-linux-port/README.md) · [实验时间线](docs/PROJECT_STATE.md) · [真机启动记录](docs/F40_BOOTLOADER_AUDIT.md) · [8 组构建文件](https://github.com/AKA-liang/RMX3560-Linux/tree/builds-20261225/builds)
 
-## 从哪里开始
+## 先在电脑上验证
 
-| 你想了解的事 | 建议先看 |
-| --- | --- |
-| 手机到底能做到哪一步 | [启动状态与证据边界](docs/F40_BOOTLOADER_AUDIT.md) |
-| 同为 MT6895 的开发板能复用多少 | [主线源码基线](rmx3560-linux-port/docs/MAINLINE_BASELINE.md)和[板级差异](rmx3560-linux-port/dts/mainline/README.md) |
-| 哪些节点来自 F.40 | [原厂设备树](rmx3560-linux-port/dts/README.md)和[编译检查](rmx3560-linux-port/dts/mainline/BUILD_VALIDATION.md) |
-| 如何验证已有成果 | 下文的两条 Python 命令。只读本地文件，无需 ADB、手机或管理员权限 |
-| Debian 和容器是否真的启动过 | [两次启动的原始回执](rmx3560-linux-port/artifacts/mainline-6.18.0-rmx-thermal-server-20261225/DEBIAN_VALIDATION.json)及[交互式测试](rmx3560-linux-port/artifacts/mainline-6.18.0-rmx-thermal-server-20261225/INTERACTIVE.json) |
+需要 Git 和 Python 3.10 或更高版本。检查只使用 Python 标准库，下载完成后可以离线运行，无需手机、ADB、QEMU 或管理员权限。
 
-## 怎样读这些结果
+```sh
+git clone --single-branch --branch main https://github.com/AKA-liang/RMX3560-Linux.git
+cd RMX3560-Linux
+python -I -B tools/verify_research.py
+```
+
+Windows 可以用 `py -3` 替换 `python`。也可以[下载主分支 ZIP](https://github.com/AKA-liang/RMX3560-Linux/archive/refs/heads/main.zip)，解压后在含有 `tools` 的目录执行最后一行。
+
+脚本会核对设备树、8 套构建记录、两份源码差异、两次 Debian 启动回执和温度测试数据。主分支的预期末尾输出如下。
+
+```text
+PASS: device trees, 8 build manifests, source diffs, 2 saved Debian runs and thermal evidence
+Image and System.map: skipped
+```
+
+主分支没有保存大型二进制包，因此最后一行的 `skipped` 属于预期结果。这个检查只核对已保存的证据，不会重新启动虚拟机。
+
+## 研究进展
 
 | 层级 | 已确认 | 仍缺少的证据 |
 | --- | --- | --- |
 | 手机实测 | RMX3560_14.0.0.932(CN01)，A 槽，locked / green。OEM 选项曾打开，能进入用户空间 Fastbootd | 引导级 Fastboot 未建立连接，解锁资格未获得有效返回值 |
 | 原厂与厂商源码 | 从 F.40 提取基础设备树，实机选用叠加层 1。公开厂商树 5.10.168 编译成功 | 实际内核为 5.10.209，不能假定两个版本完全一致 |
-| Linux 6.18 | 已建立 21641 专属板级文件，验证 UFS 三组供电、USB 2.0 候选配置、温区和驱动符号 | 实际启动时内存布局、UFS 读写、USB 枚举和供电稳定性 |
+| Linux 6.18 | 已建立 21641 专属板级文件，静态核对 UFS 三组供电、USB 2.0 候选配置、温区和驱动符号 | 实际启动时内存布局、UFS 读写、USB 枚举和供电稳定性 |
 | 温度与电源 | 40 个原厂温区中有 39 个进入静态对照。26 个 LVTS 通道只做静态核查，另外 13 路执行了模拟输入测试 | 原机传感器标定、真实总线时序、充电保护和长期温控 |
 | 服务 | ARM64 Debian 13.8 在 QEMU virt 中连续启动两次，SSH、Nginx、Docker 和 ext4 跨启动读回通过 | 手机上的网络、散热、功耗与无人值守运行 |
 
+## 从硬件到服务
+
+| 想复核的内容 | 入口 |
+| --- | --- |
+| 机型、内核能力与启动限制 | [结构化硬件基线](rmx3560-linux-port/target/rmx3560-f40.json) · [F.40 实机记录](docs/F40_BOOTLOADER_AUDIT.md) |
+| 设备树如何从原厂数据迁移 | [原厂 DTB 与 DTBO](rmx3560-linux-port/dts/README.md) · [21641 板级源码](rmx3560-linux-port/dts/mainline/mt6895-oplus-rmx3560.dts) · [编译检查](rmx3560-linux-port/dts/mainline/BUILD_VALIDATION.md) |
+| 温度测量与异常处理 | [驱动实现](rmx3560-linux-port/drivers/thermal/mediatek/rmx3560_temp.c) · [温度换算](rmx3560-linux-port/drivers/thermal/mediatek/rmx3560_temp_math.h) |
+| Debian、网络和容器 | [实验环境](rmx3560-linux-port/arm64-lab/README.md) · [两次启动](rmx3560-linux-port/artifacts/mainline-6.18.0-rmx-thermal-server-20261225/DEBIAN_VALIDATION.json) · [交互登录](rmx3560-linux-port/artifacts/mainline-6.18.0-rmx-thermal-server-20261225/INTERACTIVE.json) |
+
 ### 为什么为 21641 单独写设备树
 
-设备树描述硬件怎样接线、如何供电以及驱动应该使用哪些资源。参考机型 qqcandy 的 GPIO90/91 分配给串口，21641 将它们用于充电通信。GPIO119 在两块板上的用途也不同。这个项目只移植已经找到板级依据的部分，运行时内存保留区、充电管理、无线和显示的未完成项分别列在板级文档中。
+设备树描述硬件怎样接线、如何供电以及驱动应该使用哪些资源。参考机型 qqcandy 的 GPIO90/91 分配给串口，21641 将它们用于充电通信。参考板用 GPIO119 控制显示偏压，21641 用它控制电池运输模式。这个项目只移植已经找到板级依据的部分，运行时内存保留区、充电管理、无线和显示的未完成项分别列在板级文档中。
 
 ### 两个值得复核的实验
 
 - **温度通道故障隔离。** 对照[双 PMIC 正常输入](rmx3560-linux-port/artifacts/mainline-6.18.0-rmx-thermal-server-20261225/THERMAL_PMIC.json)和[强制超时](rmx3560-linux-port/artifacts/mainline-6.18.0-rmx-thermal-server-20261225/THERMAL_TIMEOUT.json)。模拟 VIN5 超时后，充电 IC 的温度变为不可用，其余 12 路保持原值。无效样本单独记录，不能当成 0°C。
 - **服务器跨重启读回。** 第一轮写入标记文件，第二轮从同一个 ext4 文件系统读回。两轮都检查了 SSH 会话、HTTP 内容、Docker 容器和正常关机。ECM、NCM 测试使用虚拟 USB，核对 HTTP 和 SSH 主机公钥，完整登录走 virtio。没有把虚拟网卡的结果计入手机验收。
 
-## 在自己的电脑上复核
+## 核对内核压缩包
 
-使用 Python 3.10 或更新版本，在仓库根目录运行。Windows 如果使用 Python 启动器，可以用 `py -3` 替换 `python`。
-
-```sh
-python -I -B tools/verify_research.py
-```
-
-该脚本只使用标准库。它检查设备树内容和摘要、8 套构建清单中的配置与回执、两份源码差异，以及上面两个实验的记录。默认跳过裸内核和符号表。输出中的 `PASS` 表示保留的材料匹配，脚本不会重新启动虚拟机或连接手机。
-
-只关心板级描述时可以运行更小的检查。
+如需核对裸内核和符号表，请单独下载构建分支。在主分支目录之外运行以下命令，约需下载 146 MiB 的压缩包和配套资料。
 
 ```sh
-python -I -B rmx3560-linux-port/scripts/verify_mainline_dtb.py
+git clone --single-branch --branch builds-20261225 https://github.com/AKA-liang/RMX3560-Linux.git RMX3560-builds
+cd RMX3560-builds
+python -I -B tools/verify_research.py --archives builds
 ```
 
-正常结束时会出现 `PASS: RMX3560 mainline compile-check DTB invariants`。若哈希不匹配，先还原原始换行符并核对分支，避免用重新生成的摘要覆盖历史证据。
+检查会在内存中逐个读取 8 个 ZIP 中的 16 个文件，与对应构建目录里的 `SHA256SUMS` 比对。成功时末行显示 `Image and System.map: verified`。也可从[构建索引](https://github.com/AKA-liang/RMX3560-Linux/tree/builds-20261225/builds)只下载一组，并用[压缩包校验清单](https://github.com/AKA-liang/RMX3560-Linux/blob/builds-20261225/builds/SHA256SUMS)单独核对。
+
+| 建议查看的构建 | 用途 |
+| --- | --- |
+| [vendor 5.10.168](rmx3560-linux-port/artifacts/vendor-5.10.168-f40cfg-20261224/) | 对照厂商源码与 F.40 配置的版本差异 |
+| [mainline 6.18 QEMU](rmx3560-linux-port/artifacts/mainline-6.18.0-qemu-baseline-20261224/) | 虚拟硬件的基础启动对照 |
+| [server](rmx3560-linux-port/artifacts/mainline-6.18.0-rmx-server-20261225/) | 查看 Debian 和容器服务的首次验证 |
+| [thermal-server](rmx3560-linux-port/artifacts/mainline-6.18.0-rmx-thermal-server-20261225/) | 对照新增温度驱动后的两轮服务和故障测试 |
 
 ## 源码和构建依据
 
@@ -67,33 +88,14 @@ python -I -B rmx3560-linux-port/scripts/verify_mainline_dtb.py
 
 复现编译前先核对源码版本和[历史构建日志](rmx3560-linux-port/docs/BUILD_JOURNAL.md)。历史补丁与最终源码差异有重合，不能全部顺序叠加。仓库没有打包外部内核源码树、MSYS2、QEMU、Debian 系统盘或完整 OTA。原环境的启动脚本依赖这些输入。
 
-## 下一步的验收顺序
+## 还有哪些工作
 
-1. 明确该机可用的启动和恢复条件，记录真实的运行时内存与保留区。当前停在这里。
-2. 具备条件后先独立验证最小内核和用户空间，再核对 UFS、USB 设备模式、供电、温度、充电与关机行为。
-3. 确认上述硬件表现后，在手机上重新测试 SSH、Nginx、容器网络、断电恢复和持续负载。虚拟机结果仅供对照。
+1. **启动与内存。** 确认本机支持的启动和恢复方式，核对启动时实际分配的内存与保留区。这是当前进入真机测试的前提。
+2. **板级硬件。** 在有可靠恢复条件后，分别验证 UFS、USB 设备模式、PMIC 校准、充电和温控保护。
+3. **服务器。** 在手机上重新测试远程登录、网络、容器和长时间运行，记录断电后恢复服务的表现。
 
-## 构建文件与分支
+## 参与研究
 
-[主分支](https://github.com/AKA-liang/RMX3560-Linux/tree/main)收录移植源码、板级数据、历史配置、构建摘要和精简后的验证记录。[构建分支](https://github.com/AKA-liang/RMX3560-Linux/tree/builds-20261225/builds)额外存放 8 个 ZIP，按构建目录同名对应。每包含 ARM64 裸内核 `Image` 和本次编译生成的符号表 `System.map`。这些文件**不能直接刷入手机**。
+欢迎在 [Issues](https://github.com/AKA-liang/RMX3560-Linux/issues) 提交可复查的发现。请注明机型、主板项目号、固件版本、源码提交、运行环境和复现步骤。请明确标注结果来自真机、静态检查还是 QEMU，并附上预期与实际结果。提交前请移除序列号、IMEI、密钥和个人信息，不要上传原始分区或整份设备日志。
 
-| 建议查看的构建 | 用途 |
-| --- | --- |
-| [vendor 5.10.168](rmx3560-linux-port/artifacts/vendor-5.10.168-f40cfg-20261224/) | 对照厂商源码与 F.40 配置的版本差异 |
-| [mainline 6.18 QEMU](rmx3560-linux-port/artifacts/mainline-6.18.0-qemu-baseline-20261224/) | 虚拟硬件的基础启动对照 |
-| [server](rmx3560-linux-port/artifacts/mainline-6.18.0-rmx-server-20261225/) | 查看 Debian 和容器服务的首次验证 |
-| [thermal-server](rmx3560-linux-port/artifacts/mainline-6.18.0-rmx-thermal-server-20261225/) | 对照新增温度驱动后的两轮服务和故障测试 |
-
-在构建分支根目录运行下面的命令，逐个读取压缩包中的两份文件，与对应的 `SHA256SUMS` 核对，无需先解压。
-
-```sh
-python -I -B tools/verify_research.py --archives builds
-```
-
-主分支按原样保留历史校验清单，清单里的 `Image` 和 `System.map` 在构建分支的 ZIP 内。若只想取源码，可在 GitHub 下载主分支 ZIP，或使用 `git clone --single-branch --branch main` 加仓库地址。
-
-## 资料边界
-
-仓库使用经过筛选的研究快照。原始 GPT、设备分区、个人标识、手机界面截图、原始串口日志、登录材料和电脑清理记录留在本地。固件来源的静态设备树与运行时硬件状态分开记录。涉及外部源码的部分保留上游出处和原有许可说明。
-
-历史实验脚本中记录了当时的工具目录。重新编译需要准备兼容的源码、交叉工具链和依赖。请勿据此把历史测试记录当作当前正在运行的服务器。
+本项目为独立研究，与 realme 官方无隶属关系。实验快照日期为 2026 年 12 月 24 至 25 日。原始设备备份、个人标识和完整 OTA 未收录。上游源码与引用材料的来源见[厂商基线](rmx3560-linux-port/docs/SOURCE_BASELINE.md)和[主线基线](rmx3560-linux-port/docs/MAINLINE_BASELINE.md)，请按各文件的许可说明使用。

@@ -4,9 +4,9 @@
 
 ## 原实验环境中的 Debian 登录方式
 
-在当前 Windows 电脑双击 [Start-Debian.cmd](Start-Debian.cmd)。约一分钟后进入 `lab@rmx-virt`，窗口显示当次可用的网页地址。输入 `exit` 即可正常关机并保留自己的文件。等窗口退出再启动下一次。直接关闭窗口可能导致虚拟磁盘未正常卸载。
+在已准备好 QEMU、专用磁盘及依赖的原 Windows 实验环境中，双击 [Start-Debian.cmd](Start-Debian.cmd)。约一分钟后进入 `lab@rmx-virt`，窗口显示当次可用的网页地址。输入 `exit` 即可正常关机并保留自己的文件。等窗口退出再启动下一次。直接关闭窗口可能导致虚拟磁盘未正常卸载。
 
-这是电脑上由 QEMU 运行的 ARM64 Debian 13.8，使用项目编译的 Linux 6.18.0。它不连接手机。已在交互终端用普通账户实测以下命令。
+当时使用的是电脑上由 QEMU 运行的 ARM64 Debian 13.8，使用项目编译的 Linux 6.18.0。它不连接手机。已在交互终端用普通账户实测以下命令。
 
 ```sh
 uname -rm
@@ -17,7 +17,7 @@ curl -fsS http://127.0.0.1/health.json
 
 SSH 与 Nginx 仅绑定 Windows 的 127.0.0.1 随机端口，虚拟机使用受限网络。登录使用本机单独生成的 SSH 身份，校验固定的虚拟机主机公钥。禁止密码、root 登录和 SSH 转发。lab 不属于 docker 组。容器验收由临时测试磁盘内的独立服务执行。
 
-私有文件位于项目的 `tools/arm64-lab/debian13`，在移植仓库外。原始安装盘 `server.ext4` 和安装回执 `server-install.json` 独立保存。交互使用 `interactive/work.ext4`，自动测试另建临时副本。两个保留的磁盘各 3 GiB，都包含虚拟机主机身份，请留在本机。登录凭据在当前 Windows 用户的本地应用数据目录中。不要把磁盘、登录凭据或手机原始备份提交到仓库。
+原实验环境的私有文件位于项目的 `tools/arm64-lab/debian13`，在移植仓库外。原始安装盘 `server.ext4` 和安装回执 `server-install.json` 独立保存。交互使用 `interactive/work.ext4`，自动测试另建临时副本。两个保留的磁盘各 3 GiB，都包含虚拟机主机身份，请留在本机。登录凭据在当前 Windows 用户的本地应用数据目录中。不要把磁盘、登录凭据或手机原始备份提交到仓库。
 
 ## 完整验证
 

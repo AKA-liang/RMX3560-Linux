@@ -2,8 +2,7 @@
 
 **Result:** the build completed successfully on 2026-12-24 at 22:38 CST.
 The raw Image has SHA-256 `0afce7e3a49fb608d690aa10562fe4c3886871a80cbaa846531b7c58329f025c`
-and is archived under
-[`artifacts/vendor-5.10.168-f40cfg-20261224`](../artifacts/vendor-5.10.168-f40cfg-20261224/README.md).
+and is stored with System.map in the [vendor build ZIP](https://github.com/AKA-liang/RMX3560-Linux/blob/builds-20261225/builds/vendor-5.10.168-f40cfg-20261224.zip). See the [build manifest](../artifacts/vendor-5.10.168-f40cfg-20261224/README.md) for configuration and hashes.
 It is a build-validation artifact only, has not been booted on any device,
 and must not be flashed to the locked RMX3560.
 
