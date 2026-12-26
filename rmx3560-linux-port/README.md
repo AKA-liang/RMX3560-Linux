@@ -1,14 +1,20 @@
-# RMX3560 Linux Port
+# Native Linux on the realme GT Neo 3 80W
 
-> Archived 2026-12-25 under the [RMX3560 research repository](../README.md). The source checkouts, toolchains, VM disks and runtime were removed during cleanup. The build and lab instructions below describe the earlier environment. See the [saved lab results](../evidence/F40/lab-results/) and [source changes](../docs/archive/source-deltas/).
+[中文首页](../README.md) · [Board DTS](dts/mainline/mt6895-oplus-rmx3560.dts) · [Thermal driver](drivers/thermal/mediatek/rmx3560_temp.c) · [Debian test results](artifacts/mainline-6.18.0-rmx-thermal-server-20261225/DEBIAN_VALIDATION.json)
 
-Independent, evidence-first Linux hardware enablement work for the China **realme GT Neo 3 80W (RMX3560 / RE5489 / board project 21641)**.
+This independent project targets the Chinese RMX3560 (RE5489, board 21641, MediaTek MT6895). The goal is to run a headless Debian ARM64 server on the phone.
 
-This repository is a clean project home for the long-term port. It is not an unlock service, does not contain bootloader bypass code, and does not provide flashing instructions. The reference phone remains on stock Android for now.
+**Hardware status.** The phone still boots stock Android 14 F.40 with a locked bootloader. Linux 6.18 builds and the Debian server tests ran on a PC with QEMU virt. The board-specific device tree has passed static checks. No custom kernel has booted on this phone. Do not flash these files.
 
-## Target
+## Check the archive
 
-Native Linux on the RMX3560, eventually entering a Debian ARM64 root filesystem and exposing SSH and container-capable networking. The immediate objective is an evidence-based, reproducible board support package and hardware bring-up plan, not another backup.
+From the repository root, run the following with Python 3.10 or later. No phone, root access, network or external packages are needed.
+
+```sh
+python -I -B tools/verify_research.py
+```
+
+This checks the existing device trees, build manifests, source diffs and saved test results. To check the kernel images and symbol maps as well, use the [build branch](https://github.com/AKA-liang/RMX3560-Linux/tree/builds-20261225/builds) and run `python -I -B tools/verify_research.py --archives builds` from its root. Neither command boots a guest.
 
 ## Verified baseline (2026-12-25)
 
@@ -20,7 +26,7 @@ Native Linux on the RMX3560, eventually entering a Debian ARM64 root filesystem 
 | Boot | A slot, `locked / green`, AVB 1.2, verity enforcing |
 | Boot modes | ADB restored. Earlier user-space fastbootd was seen. The post-reset direct bootloader request returned to Android. OEM option enabled, bootloader eligibility unknown |
 | Recheck | The phone still reported locked / green after reset. |
-| Backup | Done: raw primary+backup GPT, 18 recovery-relevant small partitions (276.97 MiB), verified F40 OTA |
+| Backup | Done: raw primary+backup GPT, 18 recovery-relevant small partitions (276.97 MiB), F.40 OTA verified locally; private backups excluded |
 
 Research summary: [docs/PROJECT_STATE.md](../docs/PROJECT_STATE.md). Structured target: [target/rmx3560-f40.json](target/rmx3560-f40.json).
 
@@ -43,9 +49,9 @@ Research summary: [docs/PROJECT_STATE.md](../docs/PROJECT_STATE.md). Structured 
 
 ## Latest actual results
 
-On Windows, run [Start-Debian.cmd](arm64-lab/Start-Debian.cmd) to log into the local ARM64 Debian 13.8 lab. Enter `exit` to power down. [Lab instructions](arm64-lab/README.md) describe the private disk, local networking, checks and limitations.
+The [lab notes](arm64-lab/README.md) describe the original Windows setup. The launcher needs QEMU, a prepared Debian disk and external inputs that are absent from a fresh checkout.
 
-The [latest compiled kernel](artifacts/mainline-6.18.0-rmx-thermal-server-20261225/README.md) passed two direct Debian server tests, including Docker, SSH, Nginx, virtual ECM and NCM. The [phone observations](../docs/F40_BOOTLOADER_AUDIT.md) still show verified Android F.40 on slot A. There is no confirmed way to start this kernel on the handset.
+The [thermal server kernel](artifacts/mainline-6.18.0-rmx-thermal-server-20261225/README.md) passed two direct Debian server tests, including Docker, SSH, Nginx, virtual ECM and NCM. The [phone observations](../docs/F40_BOOTLOADER_AUDIT.md) still show verified Android F.40 on slot A. There is no confirmed way to start this kernel on the handset.
 
 ## Build history
 
@@ -63,12 +69,11 @@ The [latest compiled kernel](artifacts/mainline-6.18.0-rmx-thermal-server-202612
 
 - [LVTS calibration build](artifacts/mainline-6.18.0-rmx-devinfo-config-20261225/README.md) includes the devinfo provider. The board file now selects F.40's infracfg thermal clock. Two QEMU boots verified HTTP and ext4 persistence with the new kernel. Use [the lab instructions](arm64-lab/README.md) to repeat the tests.
 
-## Next offline work
+## Next milestones
 
-1. Turn the vendor build into a minimal headless bring-up config and, in parallel, a mainline-based RMX3560 board DTS. The official vendor Image already compiles; next prove board-specific drivers with a defined headless exit criterion.
-2. Audit remaining compiler-version and source-version differences against the actual 5.10.209 config; the successful 5.10.168/Clang-23 Image is a real build artifact, not exact factory parity.
-3. Turn the actual decompiled 21641 DTS/DTBO plus vendor source into working nodes against MT6895 mainline 6.18: UFS, USB, reserved memory, PMIC/charger, fuel gauge, thermal, Wi-Fi. Do not copy other-device calibration or GPIO usage.
-4. Only after an authorized boot path and a tested recovery route exist, test a monitored temporary boot of a minimal system. No permanent installation before then.
+1. Verify an authorized boot path, recovery options and runtime memory reservations on RMX3560.
+2. Check storage, USB, charging and thermal protection on real hardware before attempting sustained loads.
+3. Repeat persistence, SSH, HTTP and container tests on the device. Document the board revision and distinguish hardware observations from simulation.
 
 ## Boundaries
 
@@ -77,4 +82,4 @@ The [latest compiled kernel](artifacts/mainline-6.18.0-rmx-thermal-server-202612
 - Keep the device locked/green until a legitimate supported boot path is available.
 - UART pins GPIO90/91 and display/control GPIO119 from the qqcandy reference must not be copied blindly; they conflict with RMX3560 charging-related usage recorded in the evidence.
 
-See [docs/SOURCE_BASELINE.md](docs/SOURCE_BASELINE.md) for the current source audit and [docs/OFFLINE_PLAN.md](docs/OFFLINE_PLAN.md) for the work queue.
+See [docs/SOURCE_BASELINE.md](docs/SOURCE_BASELINE.md) for the current source audit and [docs/OFFLINE_PLAN.md](docs/OFFLINE_PLAN.md) for the historical work queue.

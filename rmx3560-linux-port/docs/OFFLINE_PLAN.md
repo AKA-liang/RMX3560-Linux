@@ -1,12 +1,11 @@
 # Offline work queue
 
 The 2026-12-25 [project state](../../docs/PROJECT_STATE.md) supersedes the
-original queue below. Network downloads and necessary phone checks were
-authorized. The kernel builds, virtual Debian server, 39 thermal definitions,
+original queue below. The kernel builds, virtual Debian server, 39 thermal definitions,
 USB simulation and post-reset boot observations are complete. Remaining
 hardware work depends on accepted boot permission, real memory reservations,
 PMIC calibration, charging policy and measured UFS, USB and network behavior.
-The computer runs these builds under MSYS2 and the server under ARM64 QEMU.
+The original lab used MSYS2 for building and ARM64 QEMU for server tests. External dependencies and disks are not included.
 
 ## Historical plan
 
