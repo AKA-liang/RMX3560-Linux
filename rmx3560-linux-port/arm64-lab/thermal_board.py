@@ -2,11 +2,9 @@
 import argparse
 import struct
 
-from board import nodes
-from build import OUT, checked
+from board import nodes, stock_blob
 from verify_thermal import PORT, require
 
-SOURCE = "e2fc2f02bcf5bd8a8ed4ad960b9f952af926e27bfe9d0a483c0a6a5a742d0f04"
 INCLUDE = PORT / "dts/mainline/mt6895-oplus-rmx3560-thermal.dtsi"
 BOARD = ["/thermal-ntc1", "/thermal-ntc2", "/thermal-ntc3"]
 ACCESSORY = "/soc/realme_temp"
@@ -16,7 +14,7 @@ LABELS = dict(zip(BOARD + [ACCESSORY] + PMICS,
 
 
 def stock_tree():
-    return nodes(checked(OUT / "rmx3560-f40-merged.dtb", SOURCE).read_bytes())
+    return nodes(stock_blob())
 
 
 def cells(raw):

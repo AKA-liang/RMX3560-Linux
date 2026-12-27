@@ -92,6 +92,13 @@ def main():
     changes = ROOT / "docs/archive/source-deltas"
     for delta in read(changes / "verified.json"):
         require(digest(changes / delta["diff"]) == delta["diff_sha256"], delta["tree"])
+    lab = PORT / "arm64-lab"
+    kernel_args = ["--archives", str(args.archives.resolve())] if args.archives else []
+    if args.with_images:
+        kernel_args = ["--with-images"]
+    for script, options in (("board.py", ["--check"]), ("thermal_board.py", []),
+                            ("verify_connectivity.py", []), ("verify_thermal.py", kernel_args)):
+        subprocess.run([sys.executable, "-E", "-s", "-B", str(lab / script), *options], check=True)
     verify_lab(hashes[RESULT]["Image"])
     print("PASS: device trees, 8 build manifests, source diffs, 2 saved Debian runs and thermal evidence")
     print("Image and System.map:", "verified" if args.with_images or args.archives else "skipped")

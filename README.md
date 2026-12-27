@@ -1,12 +1,26 @@
-# 真我 GT Neo 3 上的原生 Linux 服务器
+# 真我 GT Neo 3 原生 Linux 服务器移植研究
 
-**realme GT Neo 3 80W · RMX3560 · 主板 21641 · 天玑 8100（MT6895）**
+**realme GT Neo 3 国行 80W · RMX3560 · 主板 21641 · 天玑 8100（MT6895）**
 
-能不能让一台闲置手机独立启动 Linux，用 Debian 运行 SSH、Nginx 和 Docker？这个项目记录了从核对原厂硬件、编译板级内核，到在 ARM64 虚拟机里验证服务的过程。
+目标是让闲置手机独立启动 ARM64 Linux，用 Debian 提供 SSH、Nginx 和容器服务。**目前手机仍运行原厂 Android 14 F.40，尚未启动自编内核。** 8 组内核构建已归档。Debian 服务和跨重启读回在电脑上的 QEMU 虚拟机通过，手机上没有部署这些服务。仓库不提供可刷写的系统包。
 
-> **真机尚未启动自编内核。** 最近一次检查时，手机仍运行原厂 Android 14 F.40，Bootloader 锁定。Debian 与容器测试在 QEMU 上完成。仓库里的内核文件不能直接刷入手机。
+[English overview](rmx3560-linux-port/README.md) · [实验时间线](docs/PROJECT_STATE.md) · [真机启动记录](docs/F40_BOOTLOADER_AUDIT.md) · [复现实验](docs/REPRODUCE.md) · [研究路线图](ROADMAP.md) · [参与贡献](CONTRIBUTING.md)
 
-[English overview](rmx3560-linux-port/README.md) · [实验时间线](docs/PROJECT_STATE.md) · [真机启动记录](docs/F40_BOOTLOADER_AUDIT.md) · [8 组构建文件](https://github.com/AKA-liang/RMX3560-Linux/tree/builds-20261225/builds)
+## 为什么还没在手机上启动
+
+- **真机停在启动权限和恢复验证。** 官方深度测试返回“该机型不支持深度测试”。Android 的 OEM 解锁选项曾打开，重置后复查仍为 `locked / green`。无法仅凭此次结果判断服务端政策或其他固件的适用性。
+- **两种 Fastboot 要分开看。** 能进入的是 Android 用户空间的 Fastbootd。它不支持这次资格查询。请求进入引导程序时，两轮监测均未建立可查询的连接，手机回到了 Android。资格值仍未知。启动记录显示校验失败后发生复位，尚不能确定日志中的 `serial` 指什么。
+- **有备份仍缺恢复实证。** 主、备 GPT 与 81 个分区的布局已核对，另保存了 18 个小分区。没有全盘镜像，也没有验证整机恢复。请勿将这些研究产物写入手机。
+
+## 研究路线
+
+| 研究线 | 取得的结果 | 下一步要拿到的证据 |
+| --- | --- | --- |
+| 真机 | 硬件与固件基线 → 分区表核验 → 启动日志 | 可重复的启动与恢复记录，运行时内存布局 |
+| 板级适配 | 原厂设备树 → 21641 候选 → 存储、USB、温控和无线静态检查 | 真机驱动探测、供电、校准和故障保护 |
+| 服务实验 | 内核构建 → QEMU 启动 → 两次 Debian 服务测试 | 同一组测试在手机上的日志、持久化和温度记录 |
+
+**第一次来，先跑下面的一条验证命令。** 没有手机也能做[温区接线反例实验](docs/REPRODUCE.md)或复查[未覆盖的无线温区](ROADMAP.md)。如果已有同型号实测，按[贡献指南](CONTRIBUTING.md)说明版本、观察位置和证据范围。
 
 ## 先在电脑上验证
 
@@ -20,14 +34,14 @@ python -I -B tools/verify_research.py
 
 Windows 可以用 `py -3` 替换 `python`。也可以[下载主分支 ZIP](https://github.com/AKA-liang/RMX3560-Linux/archive/refs/heads/main.zip)，解压后在含有 `tools` 的目录执行最后一行。
 
-脚本会核对设备树、8 套构建记录、两份源码差异、两次 Debian 启动回执和温度测试数据。主分支的预期末尾输出如下。
+脚本从公开输入重新计算板级清单，比较 26 路 LVTS 和 13 个辅助温区，检查无线节点仍处于禁用状态。它还会核对 8 套构建记录、两份源码差异和已保存的 Debian 与温度实验回执。主分支的预期末尾输出如下。
 
 ```text
 PASS: device trees, 8 build manifests, source diffs, 2 saved Debian runs and thermal evidence
 Image and System.map: skipped
 ```
 
-主分支没有保存大型二进制包，因此最后一行的 `skipped` 属于预期结果。这个检查只核对已保存的证据，不会重新启动虚拟机。
+主分支没有保存大型二进制包，因此最后一行的 `skipped` 属于预期结果。默认使用已验证的合并设备树，不启动虚拟机。[复现实验指南](docs/REPRODUCE.md)列出了如何从基础树重新合并、检查故障反例和验证内核符号。
 
 ## 研究进展
 
@@ -88,14 +102,14 @@ python -I -B tools/verify_research.py --archives builds
 
 复现编译前先核对源码版本和[历史构建日志](rmx3560-linux-port/docs/BUILD_JOURNAL.md)。历史补丁与最终源码差异有重合，不能全部顺序叠加。仓库没有打包外部内核源码树、MSYS2、QEMU、Debian 系统盘或完整 OTA。原环境的启动脚本依赖这些输入。
 
-## 还有哪些工作
+## 下一位研究者从哪里开始
 
-1. **启动与内存。** 确认本机支持的启动和恢复方式，核对启动时实际分配的内存与保留区。这是当前进入真机测试的前提。
-2. **板级硬件。** 在有可靠恢复条件后，分别验证 UFS、USB 设备模式、PMIC 校准、充电和温控保护。
-3. **服务器。** 在手机上重新测试远程登录、网络、容器和长时间运行，记录断电后恢复服务的表现。
+| 手头的条件 | 可以做的第一件事 | 有用的交付物 |
+| --- | --- | --- |
+| 只有电脑和 Python | 跑[静态检查与反例](docs/REPRODUCE.md)，核对 `consys` 为何没有纳入 39 个温区 | 代码位置、输入差异、能复核的测试 |
+| 有内核构建环境 | 对照[上游基线](rmx3560-linux-port/docs/MAINLINE_BASELINE.md)和构建配置，复查一个候选的内核符号 | 上游提交、工具链版本、配置与结果摘要 |
+| 有同型号的可靠实测 | 对照[启动观察](docs/F40_BOOTLOADER_AUDIT.md)，区分手机画面、USB 枚举和引导程序日志 | 脱敏的时间顺序及能排除的假设 |
 
-## 参与研究
-
-欢迎在 [Issues](https://github.com/AKA-liang/RMX3560-Linux/issues) 提交可复查的发现。请注明机型、主板项目号、固件版本、源码提交、运行环境和复现步骤。请明确标注结果来自真机、静态检查还是 QEMU，并附上预期与实际结果。提交前请移除序列号、IMEI、密钥和个人信息，不要上传原始分区或整份设备日志。
+[路线图](ROADMAP.md)列出各项工作的完成条件。[贡献指南](CONTRIBUTING.md)提供可直接填写的 Issue 模板和隐私检查方法。
 
 本项目为独立研究，与 realme 官方无隶属关系。实验快照日期为 2026 年 12 月 24 至 25 日。原始设备备份、个人标识和完整 OTA 未收录。上游源码与引用材料的来源见[厂商基线](rmx3560-linux-port/docs/SOURCE_BASELINE.md)和[主线基线](rmx3560-linux-port/docs/MAINLINE_BASELINE.md)，请按各文件的许可说明使用。

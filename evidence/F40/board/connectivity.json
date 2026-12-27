@@ -1,0 +1,64 @@
+{
+  "properties": {
+    "ro.product.model": "RMX3560",
+    "ro.boot.prjname": "21641",
+    "ro.build.version.ota": "RMX3560_11.F.40_2400_202503241033"
+  },
+  "drivers": {
+    "mtk_conninfra": [
+      "10001000.consys"
+    ]
+  },
+  "network_fdt_properties": {
+    "consys@18000000": [
+      "#thermal-sensor-cells",
+      "compatible",
+      "emi-addr",
+      "emi-alignment",
+      "emi-max-addr",
+      "emi-size",
+      "name",
+      "phandle",
+      "pinctrl-0",
+      "pinctrl-1",
+      "pinctrl-2",
+      "pinctrl-names",
+      "power-domains",
+      "reg",
+      "scp-shm-addr",
+      "scp-shm-size",
+      "status",
+      "tcxo_support"
+    ],
+    "wifi@18000000": [
+      "compatible",
+      "emi-addr",
+      "emi-alignment",
+      "emi-max-addr",
+      "emi-size",
+      "flavor_bin",
+      "interrupts",
+      "memory-region",
+      "name",
+      "phandle",
+      "reg"
+    ],
+    "reserved-memory/mblock-46-consys_emi_reserved": [
+      "compatible",
+      "name",
+      "no-map",
+      "reg"
+    ],
+    "reserved-memory/mblock-47-shared-dma-pool_wifi-reserve-memory_dma": [
+      "compatible",
+      "name",
+      "no-map",
+      "phandle",
+      "reg"
+    ]
+  },
+  "shell_readable": {
+    "/proc/device-tree/reserved-memory/mblock-46-consys_emi_reserved/reg": false,
+    "/proc/device-tree/reserved-memory/mblock-47-shared-dma-pool_wifi-reserve-memory_dma/reg": false
+  }
+}
