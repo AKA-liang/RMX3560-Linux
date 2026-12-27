@@ -28,6 +28,7 @@ class BoardTests(unittest.TestCase):
             env["PATH"] = r"C:\msys64\usr\bin;" + env["PATH"]
         cc = shutil.which("gcc", path=env["PATH"])
         self.assertIsNotNone(cc)
+        OUT.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=OUT) as tmp:
             exe = Path(tmp) / "readings.exe"
             subprocess.run([cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-ftrapv",

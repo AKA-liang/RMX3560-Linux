@@ -1,4 +1,7 @@
+"""Recompute the board inventory from the public F.40 dataset."""
+import argparse
 import ctypes as c
+from hashlib import sha256
 import json
 import struct
 from pathlib import Path
@@ -8,8 +11,13 @@ ROOT = HERE.parents[1]
 OUT = HERE / "out"
 
 
-def merge(base, overlay):
-    lib = c.CDLL(str(ROOT / "tools/arm64-lab/libfdt-1.dll"))
+EVIDENCE = ROOT / "evidence/F40"
+BOARD = EVIDENCE / "board"
+REFERENCE = json.loads((EVIDENCE / "lab-results/board.json").read_text("utf-8"))
+
+
+def merge(base, overlay, library=ROOT / "tools/arm64-lab/libfdt-1.dll"):
+    lib = c.CDLL(str(library.resolve(strict=True)))
     lib.fdt_strerror.restype = c.c_char_p
 
     def run(fn, *args):
@@ -52,23 +60,36 @@ def nodes(blob):
             raise ValueError("bad FDT token")
 
 
-def board_inventory():
-    from hashlib import sha256
-    evidence = ROOT / "evidence/F40"
-    manifest = json.loads((evidence / "manifest.json").read_text("utf-8"))
+def stock_blob():
+    blob = (BOARD / "merged.dtb").read_bytes()
+    if sha256(blob).hexdigest() != REFERENCE["merged_sha256"]:
+        raise ValueError("merged DTB differs from the archived board measurement")
+    return blob
+
+
+def board_inventory(library=None, write=True):
+    manifest = json.loads((BOARD / "inputs.json").read_text("utf-8"))
     target = json.loads((HERE.parent / "target/rmx3560-f40.json").read_text("utf-8"))["identity"]
     for key, prop in [("board_project", "prjname"), ("dtb_index", "dtb_idx"), ("dtbo_index", "dtbo_idx")]:
         if str(target[key]) != manifest["android"]["ro.boot." + prop]:
             raise ValueError("target and observed Android identity disagree")
 
     def read(name):
-        data = (evidence / name).read_bytes()
+        folder = BOARD if name.startswith("modules.") else EVIDENCE
+        data = (folder / name).read_bytes()
         if sha256(data).hexdigest() != manifest["evidence_sha256"][name]:
             raise ValueError("evidence mismatch: " + name)
         return data
 
     overlay = read(f"{target['board_project']}-index{target['dtbo_index']}.dtbo")
-    blob = merge(read("mt6895-base.dtb"), overlay)
+    base = read("mt6895-base.dtb")
+    blob = stock_blob()
+    if library:
+        if merge(base, overlay, library) != blob:
+            raise ValueError("libfdt merge differs from reference")
+        print("PASS: new libfdt merge matches the archived DTB byte for byte")
+    else:
+        print("Using the verified premerged F.40 tree (no libfdt merge)")
     tree = nodes(blob)
     expected = {
         "ufs": "/soc/ufshci@112b0000",
@@ -119,12 +140,21 @@ def board_inventory():
                   module_roots=roots, module_closure_count=len(required),
                   referenced_in_stock_order=[m for m in order if m in required],
                   outside_stock_order=sorted(required - set(order)))
-    OUT.mkdir(exist_ok=True)
-    (OUT / "rmx3560-f40-merged.dtb").write_bytes(blob)
-    (OUT / "board.json").write_text(json.dumps(result, indent=2) + "\n", "utf-8")
+    if result != REFERENCE:
+        differences = sorted(k for k in result.keys() | REFERENCE.keys()
+                             if result.get(k) != REFERENCE.get(k))
+        raise ValueError(f"board inventory differs from reference: {differences}")
+    if write:
+        OUT.mkdir(exist_ok=True)
+        (OUT / "rmx3560-f40-merged.dtb").write_bytes(blob)
+        (OUT / "board.json").write_text(json.dumps(result, indent=2) + "\n", "utf-8")
     print("Board 21641:", len(tree), "nodes,", result["i2c_matches"], "I2C matches,",
           result["thermal_zones"], "thermal zones,", len(required), "module references")
 
 
 if __name__ == "__main__":
-    board_inventory()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--libfdt", type=Path, help="repeat the merge using a trusted libfdt shared library")
+    parser.add_argument("--check", action="store_true", help="compare without writing out/")
+    args = parser.parse_args()
+    board_inventory(args.libfdt, write=not args.check)

@@ -1,0 +1,20 @@
+{
+  "android": {
+    "ro.boot.prjname": "21641",
+    "ro.boot.dtb_idx": "0",
+    "ro.boot.dtbo_idx": "1"
+  },
+  "i2cDrivers": [
+    "0-005c mp2650-charger mp2650-charger@5c",
+    "0-0068 charge_pump-divider charge_pump-divider@68",
+    "1-0006 op10-fastcg sy6610_fastcg@06",
+    "1-0055 bq27541-battery bq27541-battery@55",
+    "5-0034 mt6375 mt6375@34"
+  ],
+  "evidence_sha256": {
+    "modules.load": "8d96ec29766e6a68652508dee8e88cea6de992940d07138ffca0f7c7830a4da9",
+    "modules.dep": "259b11118fd5e0671cb946be93af2640af558c8f3caed893b427f8ce5999bb5d",
+    "21641-index1.dtbo": "b4b3c5f38c843b794560b3b1ab92e56fc3a4cdebcebdd2f3352bc7e335b820c0",
+    "mt6895-base.dtb": "1f851bc85a948a9d3ee4337e461c3dba3862b025a9c8e9fbc97cdd3cf4ecbd68"
+  }
+}

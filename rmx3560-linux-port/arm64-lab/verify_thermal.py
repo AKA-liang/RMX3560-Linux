@@ -1,10 +1,12 @@
 """Compare F.40 and the compiled board candidate, resolving references in each FDT."""
+import argparse
 import gzip
+import hashlib
+import zipfile
 from pathlib import Path
 import struct
 
-from board import nodes
-from build import OUT, checked
+from board import ROOT, nodes, stock_blob
 
 PORT = Path(__file__).resolve().parents[1]
 ARTIFACT = PORT / "artifacts/mainline-6.18.0-rmx-devinfo-config-20261225"
@@ -156,19 +158,26 @@ def compare(stock, candidate):
     print("Bootloader calibration values unverified")
 
 
-def check_kernel(folder):
+def check_kernel(folder, archives=None):
     hashes = dict(line.split()[::-1] for line in (folder / "SHA256SUMS").read_text().splitlines())
-    for name in ("Image", "kernel.config", "System.map"):
-        checked(folder / name, hashes[name])
-    raw = (folder / "Image").read_bytes()
+    if archives:
+        with zipfile.ZipFile(archives / (folder.name + ".zip")) as pack:
+            require(sorted(pack.namelist()) == ["Image", "System.map"], "unexpected kernel archive")
+            raw, symbol_map = pack.read("Image"), pack.read("System.map")
+    else:
+        raw = (folder / "Image").read_bytes()
+        symbol_map = (folder / "System.map").read_bytes()
+    config_bytes = (folder / "kernel.config").read_bytes()
+    for name, data in (("Image", raw), ("kernel.config", config_bytes), ("System.map", symbol_map)):
+        require(hashlib.sha256(data).hexdigest() == hashes[name], f"{folder.name}/{name}: hash mismatch")
     embedded = raw.split(b"IKCFG_ST", 1)[1].split(b"IKCFG_ED", 1)[0]
-    config_text = (folder / "kernel.config").read_text()
-    require(gzip.decompress(embedded).decode() == config_text, "Image/config mismatch")
+    config_text = config_bytes.decode()
+    require(gzip.decompress(embedded) == config_bytes, "Image/config mismatch")
     config = set(config_text.splitlines())
     for key in ("MTK_THERMAL", "MTK_SOC_THERMAL_LVTS", "NVMEM_MTK_DEVINFO",
                 "RESET_TI_SYSCON", "COMMON_CLK_MT6895"):
         require("CONFIG_" + key + "=y" in config, "missing built-in " + key)
-    symbols = {line.split()[-1] for line in (folder / "System.map").read_text().splitlines() if line}
+    symbols = {line.split()[-1] for line in symbol_map.decode().splitlines() if line}
     for sym in ("mt6895_lvts_data", "lvts_probe", "mtk_devinfo_probe", "ti_syscon_reset_probe",
                 "clk_mt6895_bus_init", "ifrao_mcd"):
         require(sym in symbols, "missing symbol " + sym)
@@ -188,9 +197,18 @@ def check_kernel(folder):
 
 
 if __name__ == "__main__":
-    ref = checked(OUT / "rmx3560-f40-merged.dtb",
-                  "e2fc2f02bcf5bd8a8ed4ad960b9f952af926e27bfe9d0a483c0a6a5a742d0f04")
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--archives", type=Path, help="read Image and System.map from the build ZIPs")
+    mode.add_argument("--with-images", action="store_true", help="require unpacked kernel files")
+    args = parser.parse_args()
     dtb = PORT / "dts/mainline/build/mt6895-oplus-rmx3560.dtb"
-    compare(nodes(ref.read_bytes()), nodes(dtb.read_bytes()))
-    check_kernel(ARTIFACT)
-    check_kernel(THERMAL_SERVER)
+    compare(nodes(stock_blob()), nodes(dtb.read_bytes()))
+    archives = args.archives
+    if not args.with_images and not archives and (ROOT / "builds").is_dir():
+        archives = ROOT / "builds"
+    if archives or args.with_images or any((p / "Image").exists() for p in (ARTIFACT, THERMAL_SERVER)):
+        for folder in (ARTIFACT, THERMAL_SERVER):
+            check_kernel(folder, archives)
+    else:
+        print("Tree comparison passed. Kernel checks skipped (use the builds branch).")

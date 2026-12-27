@@ -9,6 +9,13 @@
 !/evidence/F40/21641-index1.dtbo
 !/evidence/F40/kernel.config
 !/evidence/F40/lab-results/
+!/evidence/F40/board/
+/evidence/F40/board/*
+!/evidence/F40/board/inputs.json
+!/evidence/F40/board/connectivity.json
+!/evidence/F40/board/modules.dep
+!/evidence/F40/board/modules.load
+!/evidence/F40/board/merged.dtb
 /tools/*
 !/tools/verify_research.py
 !/tools/mirror_msys_host_exes.py

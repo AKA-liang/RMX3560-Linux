@@ -1,6 +1,8 @@
 # RMX3560 F.40 的 ARM64 启动实验
 
-> **归档提示**　下文记录 2026 年 12 月的实验环境。仓库不含 QEMU 运行时、虚拟磁盘或外部软件包，首次克隆后不能直接运行启动入口。可先从[仓库首页](../../README.md)查看离线复核方法和服务测试结果。
+## 新副本可以直接做什么
+
+先看[独立复现实验](../../docs/REPRODUCE.md)。在仓库根目录执行 `python -I -B tools/verify_research.py` 就能重算板级清单、检查温区映射和禁用的无线节点。下文保留原 Windows 实验环境的登录、磁盘和运行记录。运行虚拟机还需自行准备外部工具、原始输入及磁盘。
 
 ## 原实验环境中的 Debian 登录方式
 
@@ -53,11 +55,16 @@ SSH 与 Nginx 仅绑定 Windows 的 127.0.0.1 随机端口，虚拟机使用受�
 
 ### 校准依赖和独立服务测试
 
-在本目录运行下面三条命令。前两条验证本机静态资料和编译产物。第三条独立运行两次 QEMU，需要本机已有的 mke2fs.exe 和同目录 mke2fs.conf。
+以下两条可在新副本的本目录运行。第一条生成板级清单，第二条对照温区。有构建包时会额外核验内核配置与符号。
 
 ```powershell
 python.exe -I -B board.py
 python.exe -E -s -B verify_thermal.py
+```
+
+以下命令仅适用于已完整准备的原实验环境。需要 QEMU、原始启动输入、mke2fs.exe 和同目录的 mke2fs.conf。
+
+```powershell
 python.exe -E -s -B test_server.py
 ```
 
@@ -90,7 +97,7 @@ rmx-usb-mainline-local 使用 [加入 USB 候选配置后的 Image](../artifacts
 
 ## 主板验证范围
 
-board.py 按实测项目号、DTB 和 DTBO 索引检查来源哈希，通过 libfdt 将 21641 叠加到 MT6895 基础树，检查合并数据结构和设备节点。合并文件有 1,771 个节点、40 个热区，5 个 I²C 节点名称和地址与既有记录一致。板卡标识和驱动清单作为静态文件经 HTTP 提供。
+board.py 按实测项目号、DTB 和 DTBO 索引检查来源哈希，默认读取已校验的合并树，另可通过 `--libfdt` 重做合并，检查合并数据结构和设备节点。合并文件有 1,771 个节点、40 个热区，5 个 I²C 节点名称和地址与既有记录一致。板卡标识和驱动清单作为静态文件经 HTTP 提供。
 
 主板合并结果与 QEMU 使用的虚拟设备树分开。QEMU 实际运行 linux,dummy-virt，无法模拟这台手机的 MT6895 外设。没有把主板信息作为成功启动真机的证据。
 
@@ -98,10 +105,10 @@ board.py 按实测项目号、DTB 和 DTBO 索引检查来源哈希，通过 lib
 
 ## 输入及可复核材料
 
-- 当前工作区的 ../../tools/arm64-lab 目录含 [MSYS2 QEMU 11.2.0](https://packages.msys2.org/packages/mingw-w64-ucrt-x86_64-qemu)、libfdt 和依赖，packages.json 保存使用的包名和 SHA-256。工具仅解包到该目录。
+- 原实验工作区的 `../../tools/arm64-lab` 目录曾包含 [MSYS2 QEMU 11.2.0](https://packages.msys2.org/packages/mingw-w64-ucrt-x86_64-qemu)、libfdt 和依赖，packages.json 保存使用的包名和 SHA-256。工具仅解包到该目录。
 - inputs/boot.img 是本地 F.40 原厂 OTA 的提取件。build.py 核对哈希和内核版本，再解压原始内核，不改写原件。
 - inputs/busy9.deb 来自 [Debian trixie ARM64 busybox-static](https://packages.debian.org/trixie/arm64/busybox-static/download)，版本 1.37.0-6+b9。
 - inputs/debian-linux-alt 和 debian-initrd-alt.gz 为 Debian trixie ARM64 netboot 的 linux 和 initrd.gz。只提取虚拟网络所需的四个模块，未执行安装程序。build.py 固定输入哈希。
-- 原始输入、工具和 out 目录的构建产物留在本机。代码目录单独复制到其他电脑时仍需准备相应文件。
+- 原始输入、工具和 out 目录未随仓库分发。代码目录单独复制到其他电脑时仍需准备相应文件。
 
 下一项实机验收需要能正常加载自定义启动系统的设备。先验证串口或 USB 外设通信、只读存储枚举、温控和供电，再考虑持久服务。

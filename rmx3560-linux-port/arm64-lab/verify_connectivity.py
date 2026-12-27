@@ -5,7 +5,7 @@ from board import ROOT, nodes
 from thermal_board import PORT, cells, stock_tree
 from verify_thermal import require
 
-EVIDENCE = ROOT / "evidence/F40/android-20261225-113209.json"
+EVIDENCE = ROOT / "evidence/F40/board/connectivity.json"
 DTB = PORT / "dts/mainline/build/mt6895-oplus-rmx3560.dtb"
 
 

@@ -6,6 +6,12 @@ This independent project targets the Chinese RMX3560 (RE5489, board 21641, Media
 
 **Hardware status.** The phone still boots stock Android 14 F.40 with a locked bootloader. Linux 6.18 builds and the Debian server tests ran on a PC with QEMU virt. The board-specific device tree has passed static checks. No custom kernel has booted on this phone. Do not flash these files.
 
+## Where work stopped
+
+The Deep Testing app reported that the model was unsupported. Android's OEM setting was enabled, but the bootloader stayed locked. Userspace fastbootd could answer some queries. The bootloader interface did not remain available, so eligibility is unknown. The stock system reset after a failed check. The exact meaning of the serial in the log is unconfirmed. The saved partition table and partial backups have not been tested as a recovery procedure.
+
+Start with [reproduction steps](../docs/REPRODUCE.md), [research milestones](../ROADMAP.md) and [how to contribute](../CONTRIBUTING.md). A PC is enough to check the board, thermal mappings and disabled network nodes.
+
 ## Check the archive
 
 From the repository root, run the following with Python 3.10 or later. No phone, root access, network or external packages are needed.
@@ -14,7 +20,7 @@ From the repository root, run the following with Python 3.10 or later. No phone,
 python -I -B tools/verify_research.py
 ```
 
-This checks the existing device trees, build manifests, source diffs and saved test results. To check the kernel images and symbol maps as well, use the [build branch](https://github.com/AKA-liang/RMX3560-Linux/tree/builds-20261225/builds) and run `python -I -B tools/verify_research.py --archives builds` from its root. Neither command boots a guest.
+This recomputes the board inventory, compares 39 of 40 thermal zones, checks disabled wireless nodes and validates build manifests, source diffs and saved test results. A final `skipped` is expected on main. To check the kernel images and symbol maps as well, use the [build branch](https://github.com/AKA-liang/RMX3560-Linux/tree/builds-20261225/builds) and run `python -I -B tools/verify_research.py --archives builds` from its root. Neither command boots a guest.
 
 ## Verified baseline (2026-12-25)
 
@@ -67,7 +73,7 @@ The [thermal server kernel](artifacts/mainline-6.18.0-rmx-thermal-server-2026122
 
 - **RMX thermal zones**. The candidate uses the F.40 critical trip of 116500 mC and hysteresis of 2000 mC. The [binary comparison](arm64-lab/verify_thermal.py) matches 26 LVTS channels, three LVTS calibration cell ranges and 13 auxiliary zones against the merged 40-zone tree. The wireless sensor and physical calibration remain unresolved. See [BUILD_VALIDATION.md](dts/mainline/BUILD_VALIDATION.md).
 
-- [LVTS calibration build](artifacts/mainline-6.18.0-rmx-devinfo-config-20261225/README.md) includes the devinfo provider. The board file now selects F.40's infracfg thermal clock. Two QEMU boots verified HTTP and ext4 persistence with the new kernel. Use [the lab instructions](arm64-lab/README.md) to repeat the tests.
+- [LVTS calibration build](artifacts/mainline-6.18.0-rmx-devinfo-config-20261225/README.md) includes the devinfo provider. The board file now selects F.40's infracfg thermal clock. Two QEMU boots verified HTTP and ext4 persistence with the new kernel. The [original lab setup](arm64-lab/README.md) needs additional inputs for a new VM run.
 
 ## Next milestones
 
